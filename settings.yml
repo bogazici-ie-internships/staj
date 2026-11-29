@@ -163,6 +163,7 @@ takvim:
 #   kapatilamaz: false
 
 duyuru:
-  mesaj: "2026 Yaz staj sonuçları açıklandı. [Sonuçlar](page:sonuclar) sayfasından ulaşabilirsiniz."
-  mesaj_en: "Summer 2026 internship results have been announced. See the [Results](page:sonuclar) page."
-  bitis: "2026-11-15 23:59"
+  mesaj: "2027 Kış dönemi staj tarihleri 1 Ocak'ta sitede güncellenecektir. Güz dönemi derslerinin bitiminden sonra staja başlayabilirsiniz."
+  mesaj_en: "The Winter 2027 internship dates will be updated on the site on 1 January. You may start your internship once fall semester classes have ended."
+  # Ends with the scheduled Winter 2027 release (31 Dec 23:30), which brings its own announcement.
+  bitis: "2027-01-01 00:00"
