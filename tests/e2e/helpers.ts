@@ -46,7 +46,10 @@ export interface MountOpts {
 }
 export interface Net { posts: Record<string, any>[] }
 
-export async function mount(page: Page, { contract = { ok: true, open: true, contract: CONTRACT }, reply, formKey = "test-key", site = SITE, origin = ORIGIN }: MountOpts = {}): Promise<Net> {
+/** The portal's GET reply: the contract, plus (outside it) the capabilities a current Code.gs announces. */
+export const PORTAL_GET = { ok: true, open: true, contract: CONTRACT, features: { refund: 1 } };
+
+export async function mount(page: Page, { contract = PORTAL_GET, reply, formKey = "test-key", site = SITE, origin = ORIGIN }: MountOpts = {}): Promise<Net> {
   const posts: Record<string, any>[] = [];
   await page.route("**/*", async (route) => {
     const req = route.request();
@@ -56,7 +59,9 @@ export async function mount(page: Page, { contract = { ok: true, open: true, con
       if (req.method() === "POST") {
         const payload = JSON.parse(req.postData() || "{}");
         posts.push(payload);
-        body = reply ? reply(payload) : { ok: true, submissionId: randomUUID(), submittedAt: new Date().toISOString(), lateDays: 0 };
+        // As Code.gs answers: refundSaved: true once the Devlet Katkısı details are written (only when they were sent).
+        body = reply ? reply(payload) : { ok: true, submissionId: randomUUID(), submittedAt: new Date().toISOString(), lateDays: 0,
+          ...(payload.refund ? { refundSaved: true } : {}) };
       }
       return route.fulfill({ status: 200, contentType: "application/json",
         headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
@@ -106,8 +111,13 @@ export function goldenFiles() {
       Buffer.alloc(1024 * 4, k), Buffer.from("\n%%EOF\n")]) }])) as Record<string, TestFile>;
 }
 
-// --- Driving the 5-screen flow (Hazırlık → Kimlik → Belgeler → Kontrol → Makbuz) ---
+// --- Driving the 5-screen flow (Hazırlık → Kimlik → [Devlet Katkısı] → Belgeler → Kontrol → Makbuz) ---
 type Identity = { name?: string; sid?: string; email?: string };
+export type RefundValues = Partial<typeof SAMPLE.refund>;
+/** The Devlet Katkısı step's inputs (ids in Submission.tsx), in form order. */
+export const REFUND_INPUTS: [keyof typeof SAMPLE.refund, string][] = [["tc", "#suf-tc"], ["startD", "#suf-start"], ["startM", "#suf-start-m"],
+  ["startY", "#suf-start-y"], ["endD", "#suf-end"], ["endM", "#suf-end-m"], ["endY", "#suf-end-y"], ["workdays", "#suf-days"],
+  ["company", "#suf-company"], ["vkn", "#suf-vkn"], ["sgk", "#suf-sgk"], ["iban", "#suf-iban"], ["staff", "#suf-staff"], ["pay", "#suf-pay"]];
 export const flow = {
   /** Contract check finished OK (the old suite waited for Submit to enable). */
   ready: (page: Page) => page.waitForSelector('#sufForm[data-contract="ready"]'),
@@ -119,18 +129,30 @@ export const flow = {
     await page.fill("#suf-sid", v.sid ?? SAMPLE.sid);
     await page.fill("#suf-email", v.email ?? SAMPLE.email);
   },
+  /** Ticks or unticks a situation by its visible box, as a student would. Not `force` on the hidden input: a screen opens
+   *  with a smooth scroll to the top of the form, and only an unforced click waits until the page stops moving (and is
+   *  tried again if it would land on another element, such as the other situation's box). */
   situation: (page: Page, flag: "saturday" | "reimbursement", on = true) =>
-    page.locator(`[data-flag="${flag}"] input[type=checkbox]`).setChecked(on, { force: true }),
+    page.locator(`[data-flag="${flag}"] label.suf-sit`).setChecked(on),
   attach: (page: Page, key: string, file: TestFile) => page.setInputFiles(`[data-slot="${key}"] input[type=file]`, file),
   submit: (page: Page) => page.click("#suf-submit"),
-  /** Hazırlık → Kimlik (filled) → Belgeler (3 required attached) → Kontrol. */
-  async toReview(page: Page, opts: { files?: Record<string, TestFile>; identity?: Identity; flags?: ("saturday" | "reimbursement")[]; ack?: boolean } = {}) {
+  /** Devlet Katkısı step (reimbursement only): fills every field with the invented sample, or `v` where given. */
+  async refund(page: Page, v: RefundValues = {}) {
+    await page.waitForSelector('.suf[data-step="katki"]');
+    const r = { ...SAMPLE.refund, ...v };
+    for (const [k, sel] of REFUND_INPUTS) await page.fill(sel, r[k]);
+  },
+  /** Hazırlık → Kimlik (filled) → [Devlet Katkısı (filled) when reimbursement is ticked] → Belgeler (3 required attached)
+   * → Kontrol. */
+  async toReview(page: Page, opts: { files?: Record<string, TestFile>; identity?: Identity; flags?: ("saturday" | "reimbursement")[]; ack?: boolean; refund?: RefundValues } = {}) {
     const files: Record<string, TestFile> = { rapor: pdf("rapor.pdf", 200), sicil: pdf("sicil.pdf", 60), anketi: pdf("anket.pdf", 20), ...opts.files };
     await flow.start(page);
     await flow.identity(page, opts.identity);
     for (const f of opts.flags ?? []) await flow.situation(page, f);
-    if (opts.ack) await page.locator("#suf-ack").check({ force: true });
+    if (opts.ack) await page.locator("label:has(#suf-ack)").check();          // by its box, as `situation`
     await flow.next(page);
+    if (opts.flags?.includes("reimbursement")) { await flow.refund(page, opts.refund); await flow.next(page); }
+    await page.waitForSelector('.suf[data-step="belgeler"]');
     for (const k of Object.keys(files)) if (await page.locator(`[data-slot="${k}"]`).count()) await flow.attach(page, k, files[k]);
     await flow.next(page);
     await page.waitForSelector('[data-step="kontrol"]');

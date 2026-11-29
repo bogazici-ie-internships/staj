@@ -464,6 +464,30 @@
       "top3": [
         "en/sss/#separate-reports"
       ]
+    },
+    {
+      "lang": "tr",
+      "q": "3308",
+      "top3": [
+        "formlar/#belge-state-contribution-guide"
+      ],
+      "why": "law number of the devlet katkısı (keyword group)"
+    },
+    {
+      "lang": "tr",
+      "q": "geri ödeme",
+      "top3": [
+        "teslim/#suf-sit"
+      ],
+      "why": "everyday name of the reimbursement situation (keyword group)"
+    },
+    {
+      "lang": "en",
+      "q": "3308",
+      "top3": [
+        "en/formlar/#belge-state-contribution-guide"
+      ],
+      "why": "law number of the government contribution (keyword group)"
     }
   ]
 }

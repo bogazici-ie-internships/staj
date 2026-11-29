@@ -1,6 +1,7 @@
 # REVIEW SAMPLE ONLY (review guide). Never deploy; used with STAJ_SETTINGS + STAJ_PORTAL=fake.
 # Copy of settings.yml with one change, noted below.
-# Change (and the matching takvim row): deadline moved to 2026-09-20 10:00; with 10 late days, online submission closed on 2026-09-30
+# Change (and the matching takvim row): deadline moved to 2027-01-17 10:00;
+# with 5 late days, online submission closed on 2027-01-22
 # ============================================================================
 #  SITE SETTINGS — contact, links, and calendar content are here.
 #  The campaign fields under donem must match Code.gs (CONFIG) and
@@ -18,23 +19,27 @@
 donem:
   # Contract identifier that remains unchanged across portal → evaluation → database.
   contract_version: 1
-  campaign_id: "2026-summer"
-  etiket: "2026 Yaz" # current term (visible on the site)
-  etiket_en: "Summer 2026"
-  year_done: 2026
-  semester: "Summer"
-  staj_baslangic: "2026-05-16"
-  staj_bitis: "2026-09-20"
+  campaign_id: "2027-winter"
+  etiket: "2027 Kış" # current term (visible on the site)
+  etiket_en: "Winter 2027"
+  year_done: 2027
+  semester: "Winter"
+  # Winter internships: from the day after Fall 2026 classes end (Dec 11) to the end of the first week (5 workdays) of
+  # Spring 2027 classes (Jan 18-22). The first week is for 2026-2027 only (Faculty Board decision 2026/32, Dec 15, 2026);
+  # normally the window ends the day before classes start. At the next rollover also remove the exception from: the
+  # Spring row's notu below, rules 2.1 and 3.6, sss.yaml › ne-zaman, surec.yaml (overlap callout), teslim.yaml › exceptions.
+  staj_baslangic: "2026-12-12"
+  staj_bitis: "2027-01-22"
 
   # FINAL DEADLINE (on-time) — date + TIME (+03:00). Format: "YYYY-MM-DD HH:MM"
   # The form does NOT close after this date; it stays open as a
   # "late submission" for as many additional days as gec_teslim_gun below (warning + penalty). Empty ("") = lock disabled.
-  teslim_kilit: "2026-09-20 10:00"
+  teslim_kilit: "2027-01-17 10:00"
 
   # LATE SUBMISSION WINDOW — how many additional DAYS uploads are accepted after the final deadline.
   # Every 24 hours that begins counts as 1 late day; each late day
   # deducts 1 business day from the internship duration. Online upload closes at the end of this period. 0 = no late submission.
-  gec_teslim_gun: 10
+  gec_teslim_gun: 5
 
 # --- Contact (update here when the person/unit changes) ------------------
 iletisim:
@@ -78,6 +83,9 @@ baglantilar:
 sonuclar:
   not: ""
   not_en: ""
+  # Results are announced on average within this many days after the deadline (teslim_kilit); the pages show it
+  # as {resultsDays} (Home, Teslim receipt, Sonuçlar, SSS).
+  ilan_gun: 15
 
 # --- Homepage "Important Dates" (from BU's academic calendar) ----------------
 # Each row can be EITHER a single day OR a date range:
@@ -87,18 +95,21 @@ sonuclar:
 #                                     teslim (amber) | tatil (green)
 # The order here is how it appears on the page → write it chronologically.
 # If the date is not yet known: { tarih: "Güncellenecektir", ... }
-# Small footnote for a temporary/estimated date: { ..., notu: "..." }
+# A note for a temporary/estimated date: { ..., notu: "...", notu_en: "..." }. The list shows it IN PLACE of the
+# row's verdict ("Staj yapılamaz", "Ders almıyorsanız staj yapılabilir"), so keep the verdict in it:
+#   notu: "Staj yapılamaz. Tarihler tahminidir; kesin tarihler ilan edildiğinde güncellenecektir."
+# An estimated term also takes tahmini: true (dashed block on the strip and a legend entry).
 #
 
 # --- Strip range (homepage visual timeline) ---------------------
 # The strip shows the span between these two dates and generates the month labels itself.
-# CURRENTLY: a plain calendar year (January–December 2026). The range can be
+# CURRENTLY: a plain calendar year (January–December 2027). The range can be
 # extended as much as desired (main.py positions partial months correctly too), but spanning two academic years
 # makes the list longer and harder to read — deliberately kept to a single year.
 # Calendar rows OUTSIDE this range NEVER appear.
 # Geometry is calculated in main.py (test: python3 main.py).
-serit_baslangic: "1 Ocak 2026"
-serit_bitis: "31 Aralık 2026"
+serit_baslangic: "1 Ocak 2027"
+serit_bitis: "31 Aralık 2027"
 # staj_durum (colors both the strip AND the list below):
 #   kapali  -> academic term, internship CANNOT be done (Spring, Fall)     → dark blue
 #   kosullu -> Summer School; internship can be done if you are not taking courses  → light blue (hatched)
@@ -110,27 +121,37 @@ serit_bitis: "31 Aralık 2026"
 #
 # Term end dates are the LAST DAY OF CLASSES ("Derslerin son günü" in the
 # registrar's calendar), not the last final exam: an internship may start the
-# day after classes end. Keep in step with Grader/config/academic_terms.yaml.
-#   Fall 2026: classes end Dec 11 (exams Dec 13–22) → December 11, 2026
+# day after classes end. Keep in step with the Grader's term configuration.
+#   Spring 2027: classes end Apr 22 → April 22, 2027
+# Fall 2027 is an estimate until the 2027–2028 calendar is published (tahmini: true, and its notu says so); update both then.
 # baslik values must be UNIQUE — yearbar.js matches the highlight via baslik (data-key)
 # ; two rows with the same name will highlight each other incorrectly.
 takvim:
   - {
-      baslangic: "9 Şubat 2026",
-      bitis: "15 Mayıs 2026",
+      baslangic: "18 Ocak 2027",
+      bitis: "22 Nisan 2027",
       baslik: "Bahar Dönemi",
-      baslangic_en: "February 9, 2026",
-      bitis_en: "May 15, 2026",
+      baslangic_en: "January 18, 2027",
+      bitis_en: "April 22, 2027",
       baslik_en: "Spring Semester",
       kategori: "akademik",
       staj_durum: "kapali",
+      notu: "Staj yapılamaz. Bu yıla özel olarak kış stajı, dönemin ilk haftasında (en geç 22 Ocak) tamamlanabilir.",
+      notu_en: "Internship not permitted. This year only, a winter internship may be completed in the first week of the semester (by January 22).",
     }
   - {
-      baslangic: "24 Haziran 2026",
-      bitis: "12 Ağustos 2026",
+      tarih: "17 Ocak 2027",
+      baslik: "Kış Stajı Teslimi",
+      tarih_en: "January 17, 2027",
+      baslik_en: "Winter Internship Deadline",
+      kategori: "teslim",
+    }
+  - {
+      baslangic: "30 Haziran 2027",
+      bitis: "10 Ağustos 2027",
       baslik: "Yaz Okulu",
-      baslangic_en: "June 24, 2026",
-      bitis_en: "August 12, 2026",
+      baslangic_en: "June 30, 2027",
+      bitis_en: "August 10, 2027",
       baslik_en: "Summer School",
       kategori: "akademik",
       staj_durum: "kosullu",
@@ -138,21 +159,17 @@ takvim:
       notu_en: "You may complete an internship in this period if you are not taking courses.",
     }
   - {
-      baslangic: "21 Eylül 2026",
-      bitis: "11 Aralık 2026",
+      baslangic: "20 Eylül 2027",
+      bitis: "10 Aralık 2027",
       baslik: "Güz Dönemi",
-      baslangic_en: "September 21, 2026",
-      bitis_en: "December 11, 2026",
+      baslangic_en: "September 20, 2027",
+      bitis_en: "December 10, 2027",
       baslik_en: "Fall Semester",
       kategori: "akademik",
       staj_durum: "kapali",
-    }
-  - {
-      tarih: "20 Eylül 2026",
-      baslik: "Yaz Stajı Teslimi",
-      tarih_en: "September 20, 2026",
-      baslik_en: "Summer Internship Deadline",
-      kategori: "teslim",
+      tahmini: true,
+      notu: "Staj yapılamaz. Tarihler tahminidir; kesin tarihler ilan edildiğinde güncellenecektir.",
+      notu_en: "Internship not permitted. Dates are estimated and will be updated when the official dates are announced.",
     }
 
 # --- Duyuru bandı (optional, UPDATE-06) ------------------------------

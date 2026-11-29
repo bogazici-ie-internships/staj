@@ -94,6 +94,10 @@ export const dotDateYear = (a: Ymd) => `${p2(a.d)}.${p2(a.m)}.${a.y}`;
 export function dotRange(a: Ymd, b: Ymd): string {
   return a.y === b.y ? `${dotDate(a)}–${dotDateYear(b)}` : `${dotDateYear(a)}–${dotDateYear(b)}`;
 }
+/** The years a range covers: "2027", or "2026–2027" when it crosses a new year (the calendar strip's label). */
+export function yearRange(a: Ymd, b: Ymd): string {
+  return a.y === b.y ? String(a.y) : `${a.y}\u2013${b.y}`;
+}
 /** Range in words: "9 Şubat – 15 Mayıs 2026" / "9 February – 15 May 2026" */
 export function longRange(lang: Lang, a: Ymd, b: Ymd): string {
   return a.y === b.y ? `${dayMonth(lang, a)} – ${longDate(lang, b)}` : `${longDate(lang, a)} – ${longDate(lang, b)}`;

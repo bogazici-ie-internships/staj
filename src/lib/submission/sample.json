@@ -1,5 +1,5 @@
 {
-  "_note": "REVIEW-03 Note 1 (D-132): the only sample identity used in previews, tests, the golden contract and docs. Clearly invented; passes SID_RE (/^20\\d{8}$/) with an impossible entry year. tests/unit/sample-data.test.ts fails on any other real-looking number or student address.",
+  "_note": "REVIEW-03 Note 1 (D-132): the only sample identity used in previews, tests, the golden contract and docs. Clearly invented; passes SID_RE (/^20\\d{8}$/) with an impossible entry year. tests/unit/sample-data.test.ts fails on any other real-looking number or student address. `refund` (Devlet Katkısı step, as typed into the form) and `refundYkn` are invented values that pass the check-digit rules; they are the only checksum-valid T.C. Kimlik No / TR IBAN values allowed in the repository.",
   "sid": "2099402001",
   "sid2": "2099402002",
   "name": "Örnek Öğrenci",
@@ -10,5 +10,23 @@
   "emailMixed": "Ornek.Ogrenci@std.bogazici.edu.tr",
   "emailOther": "ornek.ogrenci@gmail.com",
   "reportFile": "Staj_Raporu_Ornek_Ogrenci.pdf",
-  "sidHint": "20xx402xxx"
+  "sidHint": "20xx402xxx",
+  "refund": {
+    "tc": "10000000146",
+    "startD": "14",
+    "startM": "12",
+    "startY": "2026",
+    "endD": "15",
+    "endM": "01",
+    "endY": "2027",
+    "workdays": "24",
+    "company": "Örnek Lojistik A.Ş.",
+    "vkn": "1234567890",
+    "sgk": "12345010112345670341234000",
+    "iban": "849999900000000000012345",
+    "staff": "42",
+    "pay": "25.000,50"
+  },
+  "refundYkn": "99100000010",
+  "refundYknNoCheck": "99123456789"
 }

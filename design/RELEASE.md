@@ -92,6 +92,8 @@ git push origin main          # deploy.yml of the MkDocs site runs again and rep
   - the ZIP in the term's Drive folder;
   - the row in "Teslim Listesi".
 - [ ] Delete that ZIP and that row afterwards, so the Grader never sees them.
+- [ ] If the test submission had the reimbursement card on, also delete its row in "Geri Ödeme — <term>": it holds a
+      T.C. Kimlik No and an IBAN.
 - [ ] Umami → Events: `submit_start`, `submit_attempt`, `submit_success` arrived for that submission.
 
 ## PR description (template)

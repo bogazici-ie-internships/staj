@@ -10,7 +10,7 @@ recorded `submit.js` scenarios (`tests/baseline/contract-golden.json`) byte-for-
 
 | Legacy test / assertion | New test / assertion | Why it changed |
 |---|---|---|
-| opens after server check (TR/EN): `#suf-submit` text "Gönder"/"Submit", `#suf-gate` hidden | same test: `#sufForm[data-contract=ready]`, `#suf-gate` hidden, `#suf-submit` "Kabul ediyorum ve gönder"/"Accept and send" (enabled) on Kontrol | Submit now lives on step 3 with the DESIGN.md §6 label. |
+| opens after server check (TR/EN): `#suf-submit` text "Gönder"/"Submit", `#suf-gate` hidden | same test: `#sufForm[data-contract=ready]`, `#suf-gate` hidden, `#suf-submit` "Onaylıyorum ve gönder"/"Confirm and submit" (enabled) on Kontrol | Submit now lives on step 3 with the DESIGN.md §6 label. |
 | contract mismatch: gate + retry visible, submit disabled, 0 POSTs | same, submit checked on Kontrol | — |
 | empty submit: 3 `.suf-field input.bad`, 3 `.suf-req-row .suf-drop.bad`, "Gönderilmedi: 6 alan", focus `#suf-name`, `aria-invalid`, `#suf-hint` hidden, 0 POSTs | 3 `input[aria-invalid=true]` on Kimlik + summary "3 alanı düzeltin"; then 3 `[data-slot][data-state=error]` on Belgeler (+3 summary items); **focus on the error summary**, summary link moves focus to `#suf-name`; `aria-invalid` kept; `#suf-hint` hidden kept; 0 POSTs | Two screens instead of one page; DESIGN.md §4 "error summary receives focus" (GOV.UK pattern). |
 | wrong domain + wrong ID: warn elements visible, focus `#suf-sid` | both fields `aria-invalid`, both messages shown above their inputs, focus on summary | same reason as above |
@@ -22,7 +22,7 @@ recorded `submit.js` scenarios (`tests/baseline/contract-golden.json`) byte-for-
 | deadline passes while open → late notice, "1 gün geç teslim", ack required (`#suf-msg` "geç teslim onayını"), then 1 POST | same; message now in the error summary; late notice appears **on the Kontrol screen** mid-flow | — |
 | deadline passes before the 30 s tick → caught at Submit | same | — |
 | grace over → `#suf-closed` visible, `#sufForm` hidden | `#suf-closed` visible, no Start button | `#sufForm` is now the wrapper that also holds the closed panel. |
-| success: payload fields, `.suf-done__title` focused, "Zamanında", form hidden, 4 downloads byte-equal | same + reference id, file count line, submit button gone | — |
+| success: payload fields, `.suf-done__title` focused, no on-time label (only a late one is marked), form hidden, 4 downloads byte-equal | same + reference id, file count line, submit button gone | — |
 | — | new: double-click sends one request; progress visible while sending | UPDATE-01 §1. |
 | late EN receipt "1 day late" | same | — |
 | legacy response without time → `.suf-done__when` count 0 | same | — |

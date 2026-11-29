@@ -9,7 +9,20 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { CONTRACT, DAY, SAMPLE, DEADLINE, GRACE_DAYS, HOUR, events, flow, goldenFiles, mount, open, pdf, umamiStub } from "./helpers";
 
-const GOLDEN = JSON.parse(readFileSync("tests/baseline/contract-golden.json", "utf8"));
+// The golden was recorded for one campaign; the campaign id and term name change at every rollover. Both sides map
+// them to placeholders: the recording's own values on the golden side (the file stays frozen, never patched), only
+// the current CONTRACT values on the live side (a wrong live value still fails).
+const RECORDED = { campaignId: "2026-summer", term: "2026 Yaz" };
+const CAMPAIGN_ID = "<campaignId>", TERM = "<term>";
+type Scenario = { requests?: { payload?: Record<string, unknown> }[]; events?: [string, Record<string, unknown>][] };
+function frozen(golden: Record<string, Scenario>) {
+  return Object.fromEntries(Object.entries(golden).map(([name, sc]) => [name, {
+    ...sc,
+    ...(Array.isArray(sc.requests) ? { requests: sc.requests.map((r) => (r.payload?.campaignId === RECORDED.campaignId ? { ...r, payload: { ...r.payload, campaignId: CAMPAIGN_ID } } : r)) } : {}),
+    ...(Array.isArray(sc.events) ? { events: sc.events.map(([n, d]) => [n, d?.term === RECORDED.term ? { ...d, term: TERM } : d]) } : {}),
+  }]));
+}
+const GOLDEN: Record<string, any> = frozen(JSON.parse(readFileSync("tests/baseline/contract-golden.json", "utf8")));
 const FILES = goldenFiles();
 const IDENTITY = { name: SAMPLE.nameInput, sid: SAMPLE.sid, email: SAMPLE.emailMixed + " " };
 
@@ -29,15 +42,19 @@ function normalise(requests: ReturnType<typeof capture>) {
   return requests.map((r) => {
     const base = { method: r.method, url: r.url, contentType: r.contentType, cacheControl: r.cacheControl };
     if (r.method !== "POST") return base;
-    const p = JSON.parse(r.body!);
+    // The Devlet Katkısı details (`refund`, last key) came after the recording: stripped here, asserted on their own in
+    // the reimbursement scenario, and never sent without the reimbursement flag.
+    const { refund, ...p } = JSON.parse(r.body!);
+    if (refund !== undefined && p.flags?.reimbursement !== true) throw new Error("refund sent without the reimbursement flag");
     if (!ids.includes(p.requestId)) ids.push(p.requestId);
     const files: Record<string, unknown> = {};
     for (const k of Object.keys(p.files).sort()) files[k] = { filename: p.files[k].filename, mimeType: p.files[k].mimeType, sha: sha(p.files[k].dataB64) };
-    return { ...base, keys: Object.keys(p), payload: { ...p, requestId: `<id#${ids.indexOf(p.requestId)}>`, files } };
+    const campaignId = p.campaignId === CONTRACT.campaignId ? CAMPAIGN_ID : p.campaignId;
+    return { ...base, keys: Object.keys(p), payload: { ...p, campaignId, requestId: `<id#${ids.indexOf(p.requestId)}>`, files } };
   });
 }
 const shape = (ev: [string, Record<string, unknown>][]) =>
-  ev.map(([n, d]) => [n, Object.fromEntries(Object.entries(d || {}).map(([k, v]) => [k, k === "seconds" ? typeof v : v]))]);
+  ev.map(([n, d]) => [n, Object.fromEntries(Object.entries(d || {}).map(([k, v]) => [k, k === "seconds" ? typeof v : k === "term" && v === CONTRACT.term ? TERM : v]))]);
 
 async function toReview(page: Page, flags: ("saturday" | "reimbursement")[] = [], { ack = false, extra = {} as Record<string, string> } = {}) {
   await flow.start(page);
@@ -45,11 +62,18 @@ async function toReview(page: Page, flags: ("saturday" | "reimbursement")[] = []
   for (const f of flags) await flow.situation(page, f);
   if (ack) await page.locator("#suf-ack").check({ force: true });
   await flow.next(page);
+  if (flags.includes("reimbursement")) { await flow.refund(page); await flow.next(page); }   // through the Devlet Katkısı step
   for (const k of ["rapor", "sicil", "anketi", ...Object.keys(extra)]) await flow.attach(page, k, FILES[k]);
   await flow.next(page);
   await page.waitForSelector('[data-step="kontrol"]');
 }
-const ok = (at: number) => () => ({ ok: true, submissionId: "11111111-2222-4333-8444-555555555555", submittedAt: new Date(at).toISOString(), lateDays: 0 });
+/** SAMPLE.refund as the payload carries it (normalizeRefund): ISO dates, numbers, "TR" + 24 digits, pay in kuruş. */
+const REFUND_SAMPLE = { tc: SAMPLE.refund.tc, start: "2026-12-14", end: "2027-01-15", workdays: 24, company: SAMPLE.refund.company,
+  vkn: SAMPLE.refund.vkn, sgk: SAMPLE.refund.sgk, iban: "TR" + SAMPLE.refund.iban, staff: 42, payKurus: 2500050 };
+// The success reply as Code.gs sends it today: refundSaved: true only when the Devlet Katkısı details came with the payload
+// (the recording predates them; without it the receipt asks the student to email the assistants, katki-guards.spec.ts).
+const ok = (at: number) => (p: Record<string, unknown>) => ({ ok: true, submissionId: "11111111-2222-4333-8444-555555555555",
+  submittedAt: new Date(at).toISOString(), lateDays: 0, ...(p.refund ? { refundSaved: true } : {}) });
 
 test.describe("contract: same requests and events as submit.js", () => {
   test.beforeEach(async ({ page }) => umamiStub(page));
@@ -70,6 +94,11 @@ test.describe("contract: same requests and events as submit.js", () => {
     await flow.submit(page); await page.waitForSelector("#suf-done");
     expect(normalise(req)).toEqual(GOLDEN.reimbursement.requests);
     expect(shape(await events(page))).toEqual(GOLDEN.reimbursement.events);
+    // Not in the golden (recorded before the step existed): one more key, last, with the normalized details.
+    const posts = req.filter((r) => r.method === "POST").map((r) => JSON.parse(r.body!));
+    expect(posts).toHaveLength(1);
+    expect(Object.keys(posts[0]).at(-1)).toBe("refund");
+    expect(posts[0].refund).toEqual(REFUND_SAMPLE);
   });
 
   test("situation_toggled_off_drops_files", async ({ page }) => {

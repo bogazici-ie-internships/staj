@@ -6,6 +6,9 @@ import type { Lang } from "../lib/dates";
 
 export interface Ui {
   strip: { open: string; late: string; closed: string; unlocked: string; deadline: string; deadlineShort: string; closes: string; zone: string };
+  /** The calendar strip (CalendarStrip.astro, clock.ts): what a screen reader hears when today lies before the strip's
+   *  first day or after its last (both dates in words), and the legend entry of a term whose dates are an estimate. */
+  cal: { beforeStart: (today: string, start: string) => string; afterEnd: (today: string, end: string) => string; estimated: string };
   flow: {
     checking: string; gateMismatch: string; gateUnreachable: string; unavailable: string; retryCheck: string;
     closedTitle: string; closedBody: string;
@@ -22,21 +25,42 @@ export interface Ui {
     summaryLine: (files: number, size: string) => string;
     late: (days: number) => string; previewUnavailable: string; removed: (doc: string) => string; added: (doc: string) => string;
     downloadLabel: (doc: string) => string;
+    /** Devlet Katkısı step (contract.ts › refundProblems): an empty field, then a filled-in one that fails its check. */
+    refundEmpty: Record<RefundField, string>;
+    /** The identity number left empty with "Yabancı uyrukluyum" chosen. */
+    refundEmptyYkn: string;
+    refundInvalid: Record<RefundCode, string>;
+    /** The portal does not announce features.refund (an older Code.gs): a reimbursement submission is held back. */
+    errRefundUnavailable: string;
+    /** A total net pay outside contract.ts › PAY_CHECK_KURUS: a notice under the field and on Kontrol; never blocks. */
+    payCheck: string;
   };
 }
+type RefundField = "tc" | "start" | "end" | "workdays" | "company" | "vkn" | "sgk" | "iban" | "staff" | "pay";
+/** The validation codes, plus message keys only: dates_span (the dates_order code for a range over 180 days); tc_ykn,
+ * ykn_tc and ykn_invalid (the tc_invalid code: a 99 number with T.C. chosen, a T.C. number with Yabancı chosen, and
+ * any other number with Yabancı chosen). Shown inline and in the error summary at the top: they name the question,
+ * never "above". */
+type RefundCode = "tc_invalid" | "tc_ykn" | "ykn_tc" | "ykn_invalid" | "start_invalid" | "end_invalid" | "dates_order" | "dates_span"
+  | "workdays_invalid" | "company_invalid" | "vkn_invalid" | "sgk_invalid" | "iban_invalid" | "staff_invalid" | "pay_invalid";
 
 const mbFmt = (lang: Lang, mb: number) => mb.toLocaleString(lang === "en" ? "en-GB" : "tr-TR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 export const formatMb = mbFmt;
 /** A file or total size with its unit (D-181, RELEASE-CHECK R-07): below 0.1 MB in KB, so a small file never reads "0,0 MB". */
 export function formatSize(lang: Lang, bytes: number): string {
   const MiB = 1024 * 1024;
-  if (bytes < 0.1 * MiB) return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString(lang === "en" ? "en-GB" : "tr-TR")} KB`;
+  if (bytes < 0.1 * MiB) return `${Math.max(bytes ? 1 : 0, Math.round(bytes / 1024)).toLocaleString(lang === "en" ? "en-GB" : "tr-TR")} KB`;
   return `${mbFmt(lang, bytes / MiB)} MB`;
 }
 
 export const ui = {
   tr: {
     strip: { open: "Teslim açık", late: "Geç teslim açık", closed: "Teslim kapandı", unlocked: "Son teslim tarihi duyurulacaktır", deadline: "Son teslim", deadlineShort: "Son:", closes: "Kapanış", zone: "TSİ" },
+    cal: {
+      beforeStart: (today, start) => `Bugün (${today}) takvimin başladığı ${start} tarihinden önce.`,
+      afterEnd: (today, end) => `Bugün (${today}) takvimin bittiği ${end} tarihinden sonra.`,
+      estimated: "Ders dönemi (tahmini)",
+    },
     flow: {
       checking: "Sunucu bağlantısı kontrol ediliyor…",
       gateMismatch: "Teslim dönemi yapılandırması doğrulanamadı. Güvenlik nedeniyle gönderim devre dışı bırakılmıştır; yeniden kontrol ediniz veya staj asistanlarına başvurunuz.",
@@ -88,10 +112,47 @@ export const ui = {
       removed: (d) => `${d} kaldırıldı.`,
       added: (d) => `${d} eklendi.`,
       downloadLabel: (d) => `${d} dosyasını indir`,
+      refundEmpty: {
+        tc: "T.C. Kimlik numaranızı giriniz.",
+        start: "Staj başlangıç tarihini giriniz.",
+        end: "Staj bitiş tarihini giriniz.",
+        workdays: "Toplam staj iş günü sayısını giriniz.",
+        company: "İşletmenin adını giriniz.",
+        vkn: "İşletmenin vergi kimlik numarasını giriniz.",
+        sgk: "İşletmenin SGK işyeri sicil numarasını giriniz.",
+        iban: "İşletmenin IBAN'ını giriniz.",
+        staff: "Çalışan personel sayısını giriniz.",
+        pay: "Staj boyunca aldığınız toplam net ücreti giriniz.",
+      },
+      refundEmptyYkn: "Yabancı Kimlik Numaranızı giriniz.",
+      refundInvalid: {
+        tc_invalid: "T.C. Kimlik No 11 haneden oluşmalı ve geçerli bir numara olmalıdır; numaranızı kontrol ediniz.",
+        tc_ykn: "99 ile başlayan numara Yabancı Kimlik No'dur; yabancı uyruklu iseniz “Uyruğunuz” sorusunda “Yabancı uyrukluyum”u seçiniz.",
+        ykn_tc: "Bu numara bir T.C. Kimlik No'dur; T.C. vatandaşı iseniz “Uyruğunuz” sorusunda “T.C. vatandaşıyım”ı seçiniz.",
+        ykn_invalid: "Yabancı Kimlik No 99 ile başlayan 11 haneden oluşmalıdır; numaranızı kontrol ediniz.",
+        start_invalid: "Geçerli bir başlangıç tarihi giriniz: gün, ay ve 4 haneli yıl.",
+        end_invalid: "Geçerli bir bitiş tarihi giriniz: gün, ay ve 4 haneli yıl.",
+        dates_order: "Bitiş tarihi başlangıç tarihinden önce olamaz.",
+        dates_span: "Başlangıç ve bitiş tarihleri arasında en fazla 180 gün olabilir.",
+        workdays_invalid: "İş günü sayısı en az 1, en fazla staj başlangıç ve bitiş tarihleri arasındaki gün sayısı kadar olan bir tam sayı olmalıdır.",
+        company_invalid: "İşletme adı en az 2, en fazla 200 karakter olmalı ve =, +, - veya @ ile başlamamalıdır.",
+        vkn_invalid: "Vergi Kimlik No geçerli değil: 10 haneli numarayı (şahıs işletmelerinde 11 haneli T.C. Kimlik No) kontrol ediniz.",
+        sgk_invalid: "SGK işyeri sicil numarası tam 26 haneden oluşmalıdır.",
+        iban_invalid: "IBAN geçerli değil: TR'den sonraki 24 haneyi kontrol ediniz.",
+        staff_invalid: "Çalışan personel sayısı 1 ile 999.999 arasında bir tam sayı olmalıdır (ör. 42 veya 1.500).",
+        pay_invalid: "Toplam net ücreti TL olarak giriniz (ör. 25.000,50).",
+      },
+      errRefundUnavailable: "Devlet katkısı bilgileri şu anda gönderilemiyor. Durumunuzu e-posta ile [staj asistanlarına](page:iletisim) iletiniz.",
+      payCheck: "Bu tutar beklenenden çok düşük veya çok yüksek görünüyor. Staj süresinin tamamı için aldığınız **toplam** net ücreti TL olarak girdiğinizi kontrol ediniz.",
     },
   },
   en: {
     strip: { open: "Submission open", late: "Late submission open", closed: "Submission closed", unlocked: "Deadline to be announced", deadline: "Deadline", deadlineShort: "Due:", closes: "Closes", zone: "GMT+3" },
+    cal: {
+      beforeStart: (today, start) => `Today (${today}) is before the calendar starts on ${start}.`,
+      afterEnd: (today, end) => `Today (${today}) is after the calendar ends on ${end}.`,
+      estimated: "Academic term (estimated)",
+    },
     flow: {
       checking: "Checking the server connection…",
       gateMismatch: "The submission-term configuration could not be verified. Submission has been disabled for security reasons; check again or contact the internship assistants.",
@@ -142,6 +203,38 @@ export const ui = {
       removed: (d) => `${d} removed.`,
       added: (d) => `${d} added.`,
       downloadLabel: (d) => `Download ${d}`,
+      refundEmpty: {
+        tc: "Enter your T.C. Identity Number.",
+        start: "Enter the internship start date.",
+        end: "Enter the internship end date.",
+        workdays: "Enter the total number of internship workdays.",
+        company: "Enter the company name.",
+        vkn: "Enter the company's Tax Identification Number.",
+        sgk: "Enter the company's SGK workplace registration number.",
+        iban: "Enter the company's IBAN.",
+        staff: "Enter the number of employees.",
+        pay: "Enter the total net pay you received during the internship.",
+      },
+      refundEmptyYkn: "Enter your Foreign Identity Number.",
+      refundInvalid: {
+        tc_invalid: "The T.C. Identity Number must have 11 digits and be a valid number; check your number.",
+        tc_ykn: "A number starting with 99 is a Foreign Identity Number; if you are a foreign national, choose “I am a foreign national” under “Your nationality”.",
+        ykn_tc: "This is a T.C. Identity Number; if you are a Turkish citizen, choose “I am a Turkish citizen” under “Your nationality”.",
+        ykn_invalid: "The Foreign Identity Number must have 11 digits starting with 99; check your number.",
+        start_invalid: "Enter a valid start date: day, month and a 4-digit year.",
+        end_invalid: "Enter a valid end date: day, month and a 4-digit year.",
+        dates_order: "The end date cannot be before the start date.",
+        dates_span: "The start and end dates can be at most 180 days apart.",
+        workdays_invalid: "The number of workdays must be a whole number from 1 up to the number of days between the internship dates.",
+        company_invalid: "The company name must be at least 2 and at most 200 characters long and must not start with =, +, - or @.",
+        vkn_invalid: "The Tax Identification Number is not valid: check the 10-digit number (for a sole proprietorship, the 11-digit T.C. Identity Number).",
+        sgk_invalid: "The SGK workplace registration number must have exactly 26 digits.",
+        iban_invalid: "The IBAN is not valid: check the 24 digits after TR.",
+        staff_invalid: "The number of employees must be a whole number from 1 to 999,999 (e.g. 42 or 1,500).",
+        pay_invalid: "Enter the total net pay in TL (e.g. 25,000.50).",
+      },
+      errRefundUnavailable: "The government contribution details cannot be submitted at the moment. Email the [internship assistants](page:iletisim) about your situation.",
+      payCheck: "This amount looks unusually low or high. Check that you have entered the **total** net pay for the whole internship, in TL.",
     },
   },
 } satisfies Record<Lang, Ui>;

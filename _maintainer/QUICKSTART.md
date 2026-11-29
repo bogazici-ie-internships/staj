@@ -32,9 +32,17 @@ src/content/
   pages/teslim.yaml        Submission page texts, receipt, server error messages
   pages/chrome.yaml        Navigation, page titles, meta descriptions, search suggestions
   search-keywords.yaml     Search synonyms
+src/i18n/ui.ts             Submission form's messages under the fields (TR and EN), incl. the Devlet Katkısı step
 public/belgeler/           Downloadable forms (PDF / DOCX); the file name is the URL
 _maintainer/Code.gs        Apps Script portal — NOT COMMITTED (it holds the form key)
 ```
+
+Submissions land in Drive: the ZIPs and "Teslim Listesi — <term>" in the term's folder, and the Devlet Katkısı
+details in "Geri Ödeme — <term>" in the separate `Geri Ödeme` folder (never the term folder; it holds T.C. Kimlik
+No and IBAN). Read **DEPLOYMENT.md §3** ("… and the Geri Ödeme sheet") before copying rows from it into the official
+template, and do not change its columns or row 1 (§8). If that sheet cannot take rows, they go to
+"Geri Ödeme — <term> (yedek)" in the same folder and the TAs get an urgent e-mail: move them back as in
+DEPLOYMENT.md §7.
 
 Every visible text is a pair: `{ tr: "…", en: "…" }`. Write both. The build fails if one is missing; the copy
 check (`npm run lint:copy`) flags tone and term mistakes (e.g. "-iniz" in Turkish body text, Title Case headings).
@@ -56,7 +64,7 @@ Add this block at the end of `settings.yml` (both languages, end time in Türkiy
 duyuru:
   mesaj: "Sonuç listesi güncellendi. [Sonuçlar](page:sonuclar) sayfasına bakınız."
   mesaj_en: "The results list has been updated. See the [Results](page:sonuclar) page."
-  bitis: "2026-12-31 23:59"
+  bitis: "YYYY-MM-DD HH:MM"   # end time in Türkiye time, e.g. "2027-03-01 23:59"
   # kapatilamaz: true      # urgent: students cannot close it
 ```
 
@@ -81,13 +89,15 @@ The script runs `reports/generate_report.py --out public/internships/All_Interns
 its size and page count and commits only that file; it never pushes. `-- --no-commit` generates and checks only.
 **Manual alternative:** copy `All_Internships.pdf` into `public/internships/`, commit it and push.
 For a one-line remark under the file (e.g. that late submissions follow), fill `settings.yml › sonuclar.not` and
-`not_en`. A published file stays in the repository's history; publish only the final list.
+`not_en`. When results come out (on average within so many days after the deadline) is `sonuclar.ilan_gun`. A published file stays in the repository's history; publish only the final list.
 
 ### Set the next campaign
 
 This is the term rollover in **DEPLOYMENT.md §3** — do it only after the current late window has closed, and in
-the same pass as `Code.gs` and `Grader/config/campaign.yaml`. In `settings.yml` it means: the `donem:` block (the
-nine contract fields plus `etiket_en`), the `takvim:` rows and `serit_baslangic` / `serit_bitis`. Then run:
+the same pass as `Code.gs` (pasted into the editor, `setupTerm` run once, deployed as a new version, before the site
+is pushed) and the Grader's configuration (the Grader's README, "New term"). In `settings.yml` it means:
+the `donem:` block (the nine contract fields plus `etiket_en`), the `takvim:` rows and `serit_baslangic` /
+`serit_bitis`. Then run:
 
 ```bash
 python3 scripts/validate_campaign_contract.py --settings settings.yml \

@@ -9,7 +9,7 @@ import Icon from "../../icons/Icon.astro";
 import "../../styles/board.css";
 import { copy, t } from "../../lib/content";
 import { md } from "../../lib/inline-md";
-import { settings, site } from "../../lib/settings";
+import { headingYear, settings, site } from "../../lib/settings";
 import { ui } from "../../i18n/ui";
 import { longDate, longDateTime, shortDate, trClock, trYmd, ymdKey, type Lang } from "../../lib/dates";
 import { pagePath } from "../../lib/paths";
@@ -88,7 +88,7 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
   <section class="sec" id={lang === "en" ? "important-dates" : "onemli-tarihler"} aria-labelledby="takvim">{/* live anchor (REVIEW-05 B-14) */}
     <div class="wrap sec__in">
       <div class="sec__head">
-        <div class="sec__title"><span class="index">{t(home.calendar.index, lang)}</span><h2 id="takvim" class="h2">{t(home.calendar.title, lang)}</h2></div>
+        <div class="sec__title"><span class="index">{t(home.calendar.index, lang)}</span><h2 id="takvim" class="h2">{headingYear() ? `${t(home.calendar.title, lang)} · ${headingYear()}` : t(home.calendar.title, lang)}</h2></div>
         <p class="sec__lead" set:html={md(t(home.calendar.lead, lang), lang)} />
       </div>
       <CalendarStrip lang={lang} text={home.calendar} />
@@ -153,13 +153,10 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
   .hero__in { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 48px; padding-block: 64px 72px; align-items: stretch; }
   /* FINAL-CHECK F-06: the title, lead and links follow the index label (they sat at the bottom of the tall board column). */
   .hero__text { flex: 7 1 520px; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 32px; container-type: inline-size; }
-  .hero__title { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: var(--display-hero); line-height: 0.86; letter-spacing: -0.035em; overflow-wrap: anywhere; text-wrap: balance; }
-  /* D-67: on wide screens each "|" line stays on one line in either language. The cap comes from the
-     longest line's character count (--chars, set in the markup) and the face's measured ~0.36 em per
-     character; pure CSS, so nothing moves after load. Phones wrap naturally. */
-  @media (min-width: 1024px) {
-    .hero__title { font-size: min(var(--display-hero), calc(100cqi / (var(--chars, 12) * 0.38))); }
-  }
+  .hero__title { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: min(var(--display-hero), calc(100cqi / (var(--chars, 12) * 0.38))); line-height: 0.86; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+  /* D-67: each "|" line stays on one line in either language, phones included. The cap in font-size comes from
+     the longest line's character count (--chars, set in the markup) and the face's measured ~0.36 em per
+     character; pure CSS, so nothing moves after load. */
   .hero__accent { color: var(--accent-text); }
   .hero__lede { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 560px; }   /* the lead never grows past the container (D-172) */
   .hero__lede p { font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); }

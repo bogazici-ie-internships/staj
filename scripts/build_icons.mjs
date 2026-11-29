@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 const NAMES = ["file-pen-line", "calendar-clock", "upload", "book-open-text", "stamp", "clipboard-list", "calendar-days",
   "receipt", "shield-check", "check", "circle-alert", "triangle-alert", "mail", "printer", "arrow-right", "arrow-up-right",
-  "info", "file-text", "x", "search"];
+  "info", "file-text", "x", "search", "chevron-left", "chevron-right"];
 const nodes = JSON.parse(readFileSync("node_modules/lucide-static/icon-nodes.json", "utf8"));
 const out = {};
 for (const n of NAMES) {

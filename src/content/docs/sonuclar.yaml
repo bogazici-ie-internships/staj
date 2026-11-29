@@ -12,8 +12,8 @@ meta:
 lead:
   - kind: p
     text:
-      tr: Kabul edilen gün sayısı, eksikler ve notlar, periyodik olarak ilan edilen sonuç listesinde yer alır.
-      en: Accepted workdays, missing items and notes appear in the results list, which is published periodically.
+      tr: Kabul edilen gün sayısı, eksikler ve notlar sonuç listesinde yer alır.
+      en: Accepted workdays, missing items and notes appear in the results list.
     src: sonuclar.md:10 · sonuclar.en.md:10
 sections:
   # REVIEW-06 Note 3: the left column (results file + announcement timing) gets a heading with the same rule as the
@@ -37,8 +37,8 @@ sections:
         blocks:
           - kind: p
             text:
-              tr: Sabit bir takvim yoktur; sonuçlar **periyodik olarak** ilan edilir. Mezuniyet gibi acil bir durumunuz varsa staj asistanlarına **yazılı olarak** bildiriniz.
-              en: There is no fixed schedule; results are published **periodically**. If you have an urgent situation such as graduation, notify the internship assistants **in writing**.
+              tr: "Kesin bir tarih yoktur; sonuçlar son teslim tarihinden sonra **ortalama {resultsDays} gün içinde** ilan edilir. Mezuniyet gibi acil bir durumunuz varsa staj asistanlarına **yazılı olarak** bildiriniz."
+              en: "There is no fixed date; results are announced **on average within {resultsDays} days** after the deadline. If you have an urgent situation such as graduation, notify the internship assistants **in writing**."
             src: sonuclar.md:15 · sonuclar.en.md:15
   - anchor: { tr: sonucunuzda-bir-sorun-mu-var, en: something-wrong-with-your-result }
     title: { tr: "Sonuçla İlgili Sorunlar", en: "Problems with Your Result" }

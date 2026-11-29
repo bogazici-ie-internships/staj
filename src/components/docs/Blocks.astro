@@ -66,7 +66,7 @@ const i = settings.iletisim;
             {g.rows.map((r) => { const fi = fileInfo(r.doc, lang); return (
               <tr id={docRowId(r.doc)} class="tbl__row">{/* search result anchor (REVIEW-02 Note 3) */}
                 <th scope="row"><span class="tbl__doc"><Icon name={fi.kind === "pdf" ? "file-text" : "file-pen-line"} size={20} /><span><b>{t(r.name, lang)}</b><span class="tbl__purpose">{t(r.purpose, lang)}</span></span></span></th>
-                <td class="tbl__when" data-label={t(b.head.when, lang)}>{t(g.title, lang)}</td>
+                {g.when !== false && <td class="tbl__when" data-label={t(b.head.when, lang)}>{t(g.title, lang)}</td>}
                 <td data-label={t(b.head.signer, lang)}>{r.signer ? t(r.signer, lang) : "—"}</td>
                 <td data-label={t(b.head.format, lang)} class="mono">{fi.format} · {fi.size}</td>
                 <td><a class="btn btn--secondary tbl__dl" href={docPath(r.doc)} aria-label={`${t(b.head.download, lang)}: ${t(r.name, lang)} (${fi.format}, ${fi.size})`}>{t(b.head.download, lang)}</a></td>

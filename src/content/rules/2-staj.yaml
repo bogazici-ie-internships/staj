@@ -5,8 +5,8 @@ title: { tr: "Staj Kuralları", en: "Internship Rules" }
 rules:
   - no: "2.1"
     body:
-      tr: "Stajlar **yaz veya dönem arası tatillerinde**, yani **ders almadığınız** dönemlerde yapılır. **Ders aldığınız** tarihlerde (Güz, Bahar veya **Yaz Okulu**) staj kabul edilmez; Yaz Okulunda ders almıyorsanız staj yapabilirsiniz."
-      en: "Internships take place during **summer or semester breaks**, when you are **not taking courses**. An internship on dates when you **are taking courses** (Fall, Spring or **Summer School**) is not accepted; if you are not taking courses at Summer School, you may complete an internship during that period."
+      tr: "Stajlar **yaz veya dönem arası tatillerinde**, yani **ders almadığınız** dönemlerde yapılır. **Ders aldığınız** tarihlerde (Güz, Bahar veya **Yaz Okulu**) staj kabul edilmez; Yaz Okulunda ders almıyorsanız staj yapabilirsiniz. **2026-2027 yılına özel olarak** kış stajı, Bahar döneminin ilk haftasında da sürebilir ve **en geç 22 Ocak 2027'de** tamamlanır (Fakülte Yönetim Kurulu kararı, 15 Aralık 2026)."
+      en: "Internships take place during **summer or semester breaks**, when you are **not taking courses**. An internship on dates when you **are taking courses** (Fall, Spring or **Summer School**) is not accepted; if you are not taking courses at Summer School, you may complete an internship during that period. **For 2026–2027 only**, a winter internship may continue into the first week of the Spring semester and must end **by January 22, 2027** (Faculty Board decision of December 15, 2026)."
   - no: "2.2"
     body:
       tr: Stajlara genellikle **4. yarıyıl** derslerini tamamladıktan sonra başlanması önerilir. Düzensiz (irregular) öğrenciler 3. yarıyıldan sonra da başlayabilir.

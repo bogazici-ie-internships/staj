@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { SITE, events, open, umamiStub } from "./helpers";
+import { SETTINGS, SITE, events, open, umamiStub } from "./helpers";
 
 test("arama: sayfa yüklenirken hiçbir arama dosyası yüklenmez; Ctrl+K ve düğme açar; sonuç SSS cevabını açar (REVIEW-02)", async ({ page }) => {
   const requested: string[] = [];
@@ -87,7 +87,7 @@ test("İletişim: kişiler settings.yml'den, koordinatör rolü, Site Hakkında 
   await open(page, "iletisim/");
   await expect(page.locator(".contact--primary .people li")).toHaveCount(3);
   await expect(page.locator(".contact").nth(1)).toContainText("Staj koordinatörü");
-  await expect(page.locator(".contact").nth(1)).toContainText("Prof. Dr. Refik Güllü");
+  await expect(page.locator(".contact").nth(1)).toContainText(String(SETTINGS.iletisim.staj_sorumlusu.ad));
   await expect(page.locator(".doc__main > :last-child")).toHaveAttribute("id", "site-hakkinda"); // last in the page body (REVIEW-01 wraps the body in .doc__main)
   // RESULTS-01: Sonuçlar shows the results file (or says none is out yet); no external folder link. The file itself
   // is tested in results.spec.ts, so this holds whether or not public/internships has a PDF.

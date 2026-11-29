@@ -2,7 +2,12 @@
 // R-07 small files in KB (never "0,0 MB"), R-08 the late window names its own end instead of "the deadline".
 // R-01 (Home board notes) is in final-check.spec.ts' line-length test.
 import { expect, test } from "@playwright/test";
-import { DAY, DEADLINE, GRACE_DAYS, HOUR, flow, open, pdf } from "./helpers";
+import { longDate, longDateTime, shortDate, shortRange, trYmd } from "../../src/lib/dates";
+import { DAY, DEADLINE, GRACE_DAYS, HOUR, SETTINGS, flow, open, pdf } from "./helpers";
+
+// Dates derived from settings.yml, so the checks survive a term rollover.
+const CLOSES = DEADLINE + GRACE_DAYS * DAY;                 // end of the late-submission window
+const DEADLINE_ROW = SETTINGS.takvim.find((r: { kategori?: string }) => r.kategori === "teslim");
 
 test("R-04: header button on one line, header one row, nothing overflows (601–1180 px, TR/EN)", async ({ page }) => {
   for (const rel of ["", "en/", "sss/", "en/kurallar/"]) for (const w of [601, 700, 761, 768, 800, 819, 820, 1024, 1180]) {
@@ -54,12 +59,12 @@ test("R-08: only during the late window, the help and the connection error say '
   await expect(item().locator('[data-when="regular"]')).toContainText("son teslim tarihinden önce");
   await expect(item().locator('[data-when="late"]')).toBeHidden();
   // Late window: the late wording with the closing time, TR and EN.
-  for (const [rel, late, regular, closes] of [["teslim/", "geç teslim süresi sona ermeden önce", "son teslim tarihinden önce", "22 Ekim 2026"],
-    ["en/teslim/", "before the late-submission window closes", "before the deadline", "22 October 2026"]] as const) {
+  for (const [rel, late, regular, closes] of [["teslim/", "geç teslim süresi sona ermeden önce", "son teslim tarihinden önce", longDate("tr", trYmd(CLOSES))],
+    ["en/teslim/", "before the late-submission window closes", "before the deadline", longDate("en", trYmd(CLOSES))]] as const) {
     await open(page, rel, { at: DEADLINE + 6 * HOUR });
     await expect(item().locator('[data-when="late"]')).toBeVisible();
     await expect(item().locator('[data-when="late"]')).toContainText(late);
-    await expect(item().locator('[data-when="late"]')).toContainText(GRACE_DAYS === 10 ? closes : "");
+    await expect(item().locator('[data-when="late"]')).toContainText(closes);
     await expect(item().locator('[data-when="regular"]')).toBeHidden();
     expect(await item().innerText()).not.toContain(regular);
   }
@@ -99,8 +104,9 @@ test("the retired #kayit / #registration anchors land on the SSS section about f
 
 // D-184 (maintainer): the deadline and the late window are one note under the board; the calendar shows the late window.
 test("Home: one board note for the deadline and the late window; the calendar shows the late window (TR/EN)", async ({ page }) => {
-  for (const [rel, note, closes, row, legend] of [["", "Yaz Stajı Teslimi", "22 Ekim 2026, saat 10.00 (TSİ) tarihine kadar geç teslim kabul edilir", "Geç teslim süresi", "Geç teslim"],
-    ["en/", "Summer Internship Deadline", "until 22 October 2026", "Late-submission window", "Late submission"]] as const) {
+  for (const [rel, note, closes, row, legend] of [["", DEADLINE_ROW.baslik, `${longDateTime("tr", CLOSES)} tarihine kadar geç teslim kabul edilir`, "Geç teslim süresi", "Geç teslim"],
+    ["en/", DEADLINE_ROW.baslik_en, `until ${longDate("en", trYmd(CLOSES))}`, "Late-submission window", "Late submission"]] as const) {
+    const lang = rel ? "en" : "tr";
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, rel);
     const notes = page.locator(".hero__board .board__notes");
@@ -110,9 +116,9 @@ test("Home: one board note for the deadline and the late window; the calendar sh
     await expect(notes.locator("dd").first()).toContainText(rel ? "zip file" : "zip dosyası");
     await expect(page.locator(".board__table").first()).toContainText(rel ? "End of late submission" : "Geç teslim süresinin sonu");   // the row stays
     await expect(page.locator(".cal__late")).toHaveCount(1);
-    await expect(page.locator(".cal__late-chip")).toContainText(rel ? "22 Oct" : "22.10");
+    await expect(page.locator(".cal__late-chip")).toContainText(shortDate(lang, trYmd(CLOSES)));
     await expect(page.locator(".cal__legend")).toContainText(legend);
     await expect(page.locator(".cal__row--late")).toContainText(row);
-    await expect(page.locator(".cal__row--late .cal__date")).toContainText(/12.*22.*2026/);
+    await expect(page.locator(".cal__row--late .cal__date")).toContainText(shortRange(lang, trYmd(DEADLINE), trYmd(CLOSES)));
   }
 });

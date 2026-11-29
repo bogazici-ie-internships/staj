@@ -1,5 +1,7 @@
 // Teslim — ONE submission in five client-side screens (DESIGN.md §6):
 //   hazirlik → kimlik → belgeler → kontrol → makbuz   (+ closed)
+// plus a sixth, Devlet Katkısı (katki), between kimlik and belgeler only when the company claims the government
+// contribution (flags.reimbursement). Everything that counts steps reads visibleSteps(flags).
 // The network/analytics contract is frozen (src/lib/submission/contract.ts,
 // golden-tested in tests/e2e/contract.spec.ts). Behaviour carried over from
 // docs/assets/submit.js: phase re-checked every 30 s and at submit, requestId
@@ -8,10 +10,10 @@
 // time and lateness from the server only, beforeunload only while sending.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Button, Checkbox, DropZone, FieldError, FileTrigger, Input, Label, Meter, ProgressBar, Text, TextField,
+  Button, Checkbox, DropZone, FieldError, FileTrigger, Input, Label, Meter, ProgressBar, Radio, RadioGroup, Text, TextField,
 } from "react-aria-components";
 import { ui, formatSize } from "../../i18n/ui";
-import { longDateTime, trClock, trNumDate, type Lang } from "../../lib/dates";
+import { longDate, longDateTime, trClock, trNumDate, type Lang } from "../../lib/dates";
 import { md } from "../../lib/inline-md";
 import { pagePath } from "../../lib/paths";
 import { left, leftText, phaseAt, type Phase } from "../../lib/phase";
@@ -20,11 +22,16 @@ import {
   CONTRACT_CACHE_TTL_MS, CONTRACT_TIMEOUT_MS, MAX_MB, MAX_TOTAL_MB, MB, UPLOAD_TIMEOUT_MS,
   buildPayload, checkEmail, checkFile, checkName, checkSid, contractCacheKey, createRequestId, isNetworkError,
   DEDUP_SEC, requiredDocs, sameContract, serverCode, serverError, serverVars, titleCaseName,
+  EMPTY_REFUND, REFUND_LIMITS, datePickRange, datesOrder, digitsOnly, isTckn, ibanDigits, normalizeRefund, parseTl, payLooksOff, refundProblems,
   type Campaign, type ServerError, type ServerTextKey, type DocKey, type Flags, type SitFlag, type ValidationCode,
+  type RefundField, type RefundInput, type RefundPayload,
 } from "../../lib/submission/contract";
 import { portalFor, type Portal } from "../../lib/submission/portal";
 import type { Preview } from "../../lib/pdf-preview";
 import SAMPLE from "../../lib/submission/sample.json";
+// The calendar beside the date boxes, in its own chunk (DatePick.tsx): fetched when the Devlet Katkısı step opens.
+const loadCalendar = () => import("./DatePick");
+type CalendarView = Awaited<ReturnType<typeof loadCalendar>>["default"];
 
 /** ?preview= screens for review (REVIEW-03 Note 3, D-136; the modes are listed in tests/states/states.ts):
  *  localhost in every build (tests, screenshots); on review builds (fake portal) also from a private LAN address,
@@ -37,7 +44,7 @@ function previewParam(): string | null {
 }
 import { Icon } from "../../icons/Icon";
 import type { IconName } from "../../icons/set";
-import { clearDraft, loadDraft, saveDraft, type Draft } from "../../lib/submission/draft";
+import { clearDraft, loadDraft, restoreRefund, saveDraft, type Draft } from "../../lib/submission/draft";
 
 // Document-type icons (D-44): always beside the document name, never instead of it.
 const DOC_ICON: Record<DocKey, IconName> = { rapor: "book-open-text", sicil: "stamp", anketi: "clipboard-list", cumartesi: "calendar-days", dekont: "receipt", ek1: "shield-check" };
@@ -47,13 +54,18 @@ export interface TeslimText {
   docs: Record<DocKey, L2>;
   situations: Record<SitFlag, { label: L2; hint: L2; when: L2 }>;
   prep: { eyebrow: L2; title: L2; lead: L2; deadline: L2; lateRule: L2; required: L2; situational: L2; multiple: L2; limits: L2;
-    exceptionsTitle: L2; exceptions: L2[]; ek1Note: L2; start: L2; forms: L2;
+    exceptionsTitle: L2; exceptions: L2[]; ek1Note: L2; start: L2; forms: L2; refundInfo: L2; refundShort: L2; dekontShort: L2; ek1Short: L2;
   };
-  steps: L2[]; stepOf: L2; back: L2; next: L2;
+  steps: Record<FlowStep, L2>; stepOf: L2; back: L2; next: L2;
+  refund: { title: L2; lead: L2; privacy: { title: L2; text: L2 }; groups: Record<"personal" | "internship" | "company" | "pay", L2>;
+    idType: { legend: L2; tc: L2; ykn: L2 }; ykn: { label: L2; hint: L2 };
+    fields: Record<RefundField, { label: L2; hint: L2 }>; date: { day: L2; month: L2; year: L2; pick: L2; entered: L2 }; currency: L2;
+    receipt: { title: L2; company: L2; vkn: L2; maskNote: L2; unsaved: L2; unsavedPrint: L2 };
+  };
   identity: Record<string, L2>;
   documents: Record<string, L2>;
-  review: { title: L2; you: L2; situations: L2; none: L2; files: L2; change: L2; declaration: L2; submit: L2; captcha: L2 };
-  receipt: { title: L2; reference: L2; referenceHint: L2; received: L2; term: L2; status: L2; onTime: L2; docs: L2;
+  review: { title: L2; you: L2; situations: L2; none: L2; files: L2; change: L2; declaration: L2; declarationRefund: L2; submit: L2; captcha: L2 };
+  receipt: { title: L2; reference: L2; referenceHint: L2; received: L2; term: L2; status: L2; docs: L2;
     download: L2; downloadHint: L2; nextTitle: L2; next: L2[]; ek1: L2; print: L2; zone: L2; printFoot: L2 };
   recovery: { found: L2; restore: L2; discard: L2; notice: L2; discarded: L2 };
   serverErrors: Record<ServerTextKey, L2>;
@@ -63,13 +75,44 @@ interface Props {
   termDisplay: string; deadlineMs: number | null; graceDays: number;
 }
 
-type Step = "hazirlik" | "kimlik" | "belgeler" | "kontrol" | "makbuz" | "closed";
+/** The steps that count ("Adım n / N"): katki only with the reimbursement situation. */
+export type FlowStep = "kimlik" | "katki" | "belgeler" | "kontrol";
+type Step = "hazirlik" | FlowStep | "makbuz" | "closed";
 type Contract = "checking" | "ready" | "failed";
 interface Picked { file: File; preview?: Preview | null }
-interface Receipt { submissionId: string; at: number | null; lateDays: number | null; keys: DocKey[]; files: Record<string, File | { name: string; size: number }> }
+interface Receipt { submissionId: string; at: number | null; lateDays: number | null; keys: DocKey[]; files: Record<string, File | { name: string; size: number }>;
+  /** The Devlet Katkısı details as sent (masked when shown). */ refund?: RefundPayload;
+  /** Sent, but the success reply did not confirm the Geri Ödeme row (no refundSaved: true). */ refundUnsaved?: boolean;
+  /** The identity number sent is a Yabancı Kimlik No (the nationality chosen; never in the payload). */ refundYkn?: boolean }
+const FLOW_STEPS: FlowStep[] = ["kimlik", "katki", "belgeler", "kontrol"];
+const visibleSteps = (f: Flags): FlowStep[] => FLOW_STEPS.filter((s) => s !== "katki" || f.reimbursement);
+
+// Devlet Katkısı step: input ids (the error summary links to them) and what each input drops from a pasted value as it is
+// typed. The identity numbers and the IBAN lose spaces, dots, dashes and invisible marks; the two counts lose only spaces
+// and marks (their "." or "," is read as thousands grouping, contract.ts › countText). Not the amount, not the date boxes.
+const REFUND_ID: Record<RefundField, string> = { tc: "suf-tc", start: "suf-start", end: "suf-end", workdays: "suf-days", company: "suf-company",
+  vkn: "suf-vkn", sgk: "suf-sgk", iban: "suf-iban", staff: "suf-staff", pay: "suf-pay" };
+const spacesOnly = (s: string) => s.replace(/[\s\p{Cf}]/gu, "");
+const CLEAN: Partial<Record<keyof RefundInput, (s: string) => string>> = { tc: digitsOnly, vkn: digitsOnly, sgk: digitsOnly, iban: ibanDigits,
+  workdays: spacesOnly, staff: spacesOnly };
+const DATE_KEYS = { start: ["startD", "startM", "startY"], end: ["endD", "endM", "endY"] } as const;
+const refundEmpty = (r: RefundInput, f: RefundField) =>
+  f === "start" || f === "end" ? DATE_KEYS[f].every((k) => !r[k].trim()) : !r[f].trim();
+/** The receipt shows the identity numbers and the IBAN only in part, in the DOM itself, so the full values are never in
+ * the page (not merely hidden by print CSS). */
+const maskId = (s: string) => "•".repeat(Math.max(0, s.length - 4)) + s.slice(-4);
+const maskIban = (s: string) => `${s.slice(0, 4)} •••• •••• •••• •••• ${s.slice(-6, -2)} ${s.slice(-2)}`;
+const groupIban = (s: string) => s.replace(/(.{4})(?=.)/g, "$1 ");
 type Upload = { stage: "idle" } | { stage: "preparing"; n: number; total: number } | { stage: "sending"; total: number } | { stage: "error"; message: string; network: boolean; html?: string; waitUntil?: number };
 
 const SIT_FLAGS: SitFlag[] = ["saturday", "reimbursement"];
+// Devam (Kimlik, Devlet Katkısı): a mouse press leaves the focus in the field. Leaving the field mid-press would show its
+// message (or the pay notice) above Devam, the button would move from under the pointer and the click would be lost.
+// Devam checks every field anyway and then moves the focus itself (the summary or the next step); the field's own blur
+// runs then. Cancelling the press's default, not React Aria's preventFocusOnPress: where a pressed button takes no focus
+// (Safari), that one hides the field's blur from React and leaves the field marked as focused.
+const cancelPress = (e: MouseEvent) => e.preventDefault();
+const keepFocusOnPress = (el: HTMLButtonElement | null) => { el?.addEventListener("mousedown", cancelPress); };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const Html = ({ html, as: As = "span", ...rest }: { html: string; as?: "span" | "p" | "li" | "div"; [k: string]: unknown }) =>
   <As {...rest} dangerouslySetInnerHTML={{ __html: html }} />;
@@ -120,6 +163,47 @@ export default function Submission(props: Props) {
   const [upload, setUpload] = useState<Upload>({ stage: "idle" });
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [announce, setAnnounce] = useState("");
+  // Devlet Katkısı step: what the student typed, its inline errors (own map, so the Kimlik checks never wipe them),
+  // and whether the portal takes these details at all (the GET reply's features.refund capability; an older Code.gs
+  // lacks it).
+  const [refund, setRefund] = useState<RefundInput>(EMPTY_REFUND);
+  const [refundErr, setRefundErr] = useState<Partial<Record<RefundField, string>>>({});
+  const [refundOk, setRefundOk] = useState(false);
+  // Which date's calendar is open (DatePick.tsx); at most one. Its button is the popover's anchor and gets focus back.
+  // The calendar opens only once its chunk is here (never a lazy component that could throw while rendering): a chunk
+  // that cannot load (offline, or replaced by a deploy while the page was open) hides the buttons, and the boxes work on
+  // their own. calPress: a press on a button has begun, so a box losing focus to it (Safari reports no relatedTarget)
+  // is not leaving the date.
+  const [calOpen, setCalOpen] = useState<"start" | "end" | null>(null);
+  const [CalView, setCalView] = useState<CalendarView | null>(null);
+  const [calFailed, setCalFailed] = useState(false);
+  const calStartRef = useRef<HTMLButtonElement>(null), calEndRef = useRef<HTMLButtonElement>(null);
+  const calPress = useRef<"start" | "end" | null>(null);
+  // When it closes, focus goes back to its button, also where the button never had it (Safari does not focus a clicked
+  // button; a preview opens the calendar without a click). In an effect: it runs after the popover's own clean-up has
+  // taken the page out of `inert`, which a focus() straight from the close handler would still meet.
+  const calWas = useRef<"start" | "end" | null>(null);
+  useEffect(() => {
+    if (calOpen) { calWas.current = calOpen; return; }
+    const w = calWas.current;
+    calWas.current = null;
+    if (w) (w === "start" ? calStartRef : calEndRef).current?.focus();
+  }, [calOpen]);
+  // The total net pay notice (contract.ts › payLooksOff): raised when the field is left and on "Devam", never while typing
+  // (typing only clears it). It never blocks and never changes the payload.
+  const [payNote, setPayNote] = useState(false);
+  // The situation is ticked but the portal does not take these details (no features.refund: an older Code.gs): the notice
+  // shows on Kimlik under the checkbox, on the step and on Kontrol, and Gönder stays disabled. Counted once per page load.
+  const refundBlocked = flags.reimbursement && contract === "ready" && !refundOk;
+  const refundGateTracked = useRef(false);
+  useEffect(() => {
+    if (refundBlocked && !refundGateTracked.current) { refundGateTracked.current = true; fail("gate", "refund_unavailable"); }
+  }, [refundBlocked]);
+  const flagsRef = useRef(flags), stepRef = useRef(step), refundRef = useRef(refund);
+  flagsRef.current = flags; stepRef.current = step; refundRef.current = refund;
+  // This page's position in the tab's history: every entry carries its own `n` (0 = the entry the page opened on), so
+  // a popstate knows whether it went forward or back.
+  const histPos = useRef(0);
   // "Bu form size uygun mu?" (UPDATE-02 A3): optional answers that surface the e-mail routes.
   // UPDATE-03 §4.5: the server HTML must not look usable before React is attached. Until the first
   // effect runs, the flow is inert (no focus, no clicks) and its controls are drawn disabled (teslim.css).
@@ -137,11 +221,19 @@ export default function Submission(props: Props) {
   const summaryRef = useRef<HTMLDivElement>(null);
   const markChanged = () => { dirty.current = true; };
 
-  const goto = useCallback((s: Step, push = true) => {
+  /** Opens a screen. With `focusId` (Kontrol › Değiştir on a field deep in a long step) that field gets the focus and is
+   *  brought to the middle of the screen, instead of the heading and the top of the form. */
+  const goto = useCallback((s: Step, push = true, focusId?: string) => {
     setStepState(s);
     setSummary([]);
-    if (push && typeof history !== "undefined") history.pushState({ sufStep: s }, "");
+    if (push && typeof history !== "undefined") { histPos.current += 1; history.pushState({ sufStep: s, n: histPos.current }, ""); }
     requestAnimationFrame(() => {
+      const field = focusId ? document.getElementById(focusId) : null;
+      if (field) {
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        return;
+      }
       headingRef.current?.focus({ preventScroll: true });
       document.getElementById("sufForm")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     });
@@ -149,11 +241,27 @@ export default function Submission(props: Props) {
 
   // Back/forward buttons move between screens without changing the URL (no extra Umami pageviews).
   useEffect(() => {
-    history.replaceState({ sufStep: "hazirlik" }, "");
+    if (typeof history.state?.n === "number") histPos.current = history.state.n;   // a reload keeps the entry's place
+    history.replaceState({ sufStep: "hazirlik", n: histPos.current }, "");
     const onPop = (e: PopStateEvent) => {
       const s = (e.state?.sufStep as Step | undefined) ?? "hazirlik";
+      const n = typeof e.state?.n === "number" ? (e.state.n as number) : null;
+      const back = n !== null && n < histPos.current;
+      if (n !== null) histPos.current = n;
       if (uploading.current || receipt) return;
-      if (["hazirlik", "kimlik", "belgeler", "kontrol"].includes(s)) goto(s, false);
+      // Refs: this listener is not renewed. The Devlet Katkısı step exists only while the situation is ticked, and
+      // Belgeler / Kontrol come after it: an entry for them while it has not been passed (the situation was ticked after
+      // those screens were seen) would show it as done and make the Back label name a screen Back does not open.
+      const staleKatki = s === "katki" && !flagsRef.current.reimbursement;
+      const skipsKatki = flagsRef.current.reimbursement && (s === "belgeler" || s === "kontrol") && refundProblems(refundRef.current).length > 0;
+      // Going back, such an entry (or a second entry for the screen on show, left by the replacements below) is passed
+      // over, so a Back press never stops on a skipped screen or on the screen already shown.
+      if (back && n! > 0 && (staleKatki || skipsKatki || (s === stepRef.current && (FLOW_STEPS as Step[]).includes(s)))) { history.back(); return; }
+      // Going forward: a stale Devlet Katkısı entry keeps the screen as it is and becomes that screen's entry; one that
+      // skips the step opens the step instead and becomes its entry.
+      if (staleKatki) { history.replaceState({ sufStep: stepRef.current, n: histPos.current }, ""); return; }
+      if (skipsKatki) { history.replaceState({ sufStep: "katki", n: histPos.current }, ""); goto("katki", false); return; }
+      if (s === "hazirlik" || (FLOW_STEPS as Step[]).includes(s)) goto(s, false);
     };
     addEventListener("popstate", onPop);
     return () => removeEventListener("popstate", onPop);
@@ -174,8 +282,18 @@ export default function Submission(props: Props) {
     }
   }, [phase?.name, step]);
 
+  // The calendar's chunk is fetched as the Devlet Katkısı step opens, so "Takvimden seç" opens at once.
+  // An open calendar does not outlive its step (Back, the browser's back gesture, a phase change): it would come back by
+  // itself, modal, on the next visit.
+  useEffect(() => {
+    if (step === "katki") loadCalendar().then((m) => setCalView(() => m.default), () => { /* tried again on the first press */ });
+    else setCalOpen(null);
+  }, [step]);
   // Mirror the contract state on the wrapper (tests and CSS read it).
   useEffect(() => { const w = document.getElementById("sufForm"); if (w) w.dataset.contract = contract; }, [contract]);
+  // ...and the government-contribution situation: the side panel's step list shows its Devlet Katkısı item
+  // (TeslimPage.astro reads #sufForm[data-reimbursement]).
+  useEffect(() => { document.getElementById("sufForm")?.toggleAttribute("data-reimbursement", flags.reimbursement); }, [flags.reimbursement]);
   // The page header and the troubleshooting list step aside on the receipt (CSS reads data-step),
   // and the deadline strip stops counting at a student who has just submitted.
   useEffect(() => {
@@ -222,6 +340,7 @@ export default function Submission(props: Props) {
       const remote = await res.json();
       clearTimeout(timer);
       if (!sameContract(remote, campaign)) { contractFailure(F.gateMismatch, true); return; }
+      setRefundOk((remote as { features?: { refund?: unknown } } | null)?.features?.refund === 1);
       setContract("ready");
       try { sessionStorage.setItem(contractCacheKey(campaign), JSON.stringify({ checkedAt: Date.now(), response: remote })); } catch { /* */ }
     } catch {
@@ -247,7 +366,9 @@ export default function Submission(props: Props) {
       try {
         const raw = sessionStorage.getItem(contractCacheKey(campaign));
         const cached = raw ? JSON.parse(raw) : null;
-        if (cached && Date.now() - Number(cached.checkedAt) <= CONTRACT_CACHE_TTL_MS && sameContract(cached.response, campaign)) setContract("ready");
+        if (cached && Date.now() - Number(cached.checkedAt) <= CONTRACT_CACHE_TTL_MS && sameContract(cached.response, campaign)) {
+          setRefundOk(cached.response?.features?.refund === 1); setContract("ready");
+        }
         else if (raw) sessionStorage.removeItem(contractCacheKey(campaign));
       } catch { /* */ }
       if (recaptchaSiteKey && !document.getElementById("suf-recaptcha-script")) {
@@ -272,13 +393,13 @@ export default function Submission(props: Props) {
   }, []);
   // ...and keep the current one while the student works (after "Başla", until the receipt).
   useEffect(() => {
-    if (previewMode.current || receipt || !["kimlik", "belgeler", "kontrol"].includes(step)) return;
+    if (previewMode.current || receipt || !(FLOW_STEPS as Step[]).includes(step)) return;
     const id = setTimeout(() => {
       const files = Object.fromEntries(Object.entries(picked).map(([k, v]) => [k, v!.file]));
-      saveDraft({ campaignId: campaign.campaignId, savedAt: Date.now(), name, sid, email, flags, files });
+      saveDraft({ campaignId: campaign.campaignId, savedAt: Date.now(), name, sid, email, flags, files, ...(flags.reimbursement ? { refund } : {}) });
     }, 400);
     return () => clearTimeout(id);
-  }, [name, sid, email, flags, picked, step, receipt, campaign.campaignId]);
+  }, [name, sid, email, flags, picked, refund, step, receipt, campaign.campaignId]);
 
   // Warn before leaving ONLY while files are on their way (duplicate-submission guard).
   useEffect(() => {
@@ -324,6 +445,96 @@ export default function Submission(props: Props) {
     const p = phaseAt(Date.now(), deadlineMs, graceDays); setNow(Date.now());
     const problems = identityProblems(p.name === "late");
     if (problems.length) return showProblems(problems);
+    goto(flags.reimbursement ? "katki" : "belgeler");
+  }
+
+  // --- Devlet Katkısı step -------------------------------------------------------
+  // The same checks as the portal (contract.ts › refundProblems). As on Kimlik: typing only clears (or updates) a shown
+  // error, leaving a filled-in field marks it, "Devam" lists every problem in the summary.
+  // dates_order is one code (one analytics reason) for two relations; the message names the one that fails.
+  // tc_invalid likewise: the message follows the nationality chosen, and a 99 number with T.C. chosen points to the choice.
+  const refundMsg = (r: RefundInput, f: RefundField, code: ValidationCode) =>
+    refundEmpty(r, f) ? (f === "tc" && r.idType === "ykn" ? F.refundEmptyYkn : F.refundEmpty[f])
+      : code === "dates_order" && datesOrder(r) === "too_long" ? F.refundInvalid.dates_span
+      : code === "tc_invalid" ? (r.idType === "ykn" ? (isTckn(digitsOnly(r.tc)) ? F.refundInvalid.ykn_tc : F.refundInvalid.ykn_invalid)
+        : digitsOnly(r.tc).startsWith("99") ? F.refundInvalid.tc_ykn : F.refundInvalid.tc_invalid)
+      : F.refundInvalid[code as keyof typeof F.refundInvalid] ?? F.refundEmpty[f];
+  function setRefundField(k: keyof RefundInput, raw: string) {
+    const clean = CLEAN[k];
+    const v = clean ? clean(raw) : raw;
+    // A dropped separator must not move the caret to the end (the next digit would land there): the characters kept
+    // after the caret stay after it. Set on the input itself, before React writes the cleaned value back.
+    const el = document.activeElement;
+    if (clean && v !== raw && el instanceof HTMLInputElement && el.value === raw && el.selectionStart != null) {
+      const after = (k === "iban" ? digitsOnly : clean)(raw.slice(el.selectionStart)).length;
+      const pos = Math.max(0, v.length - after);
+      el.value = v;
+      el.setSelectionRange(pos, pos);
+    }
+    commitRefund({ ...refund, [k]: v });
+    if (k === "pay" && !payLooksOff(parseTl(v))) setPayNote(false);
+  }
+  // One state update for a whole change (the calendar fills three boxes at once; three setRefundField calls would each
+  // start from the same old value and keep only the last box). A shown error follows the new value.
+  function commitRefund(next: RefundInput) {
+    markChanged();
+    setRefund(next);
+    setRefundErr((e) => {
+      const shown = Object.keys(e) as RefundField[];
+      if (!shown.length) return e;
+      const probs = refundProblems(next);
+      const out: Partial<Record<RefundField, string>> = {};
+      for (const f of shown) { const p = probs.find((x) => x.field === f); if (p) out[f] = refundMsg(next, f, p.code); }
+      return out;
+    });
+  }
+  function blurRefund(f: RefundField, r: RefundInput = refund) {
+    if (f === "pay") setPayNote(payLooksOff(parseTl(r.pay)));
+    if (refundEmpty(r, f)) return;
+    const p = refundProblems(r).find((x) => x.field === f);
+    if (p) setRefundErr((e) => ({ ...e, [f]: refundMsg(r, f, p.code) }));
+  }
+  // A day picked in the calendar: all three boxes at once, then checked as if the group had been left.
+  function pickRefundDate(w: "start" | "end", y: number, m: number, d: number) {
+    const [dK, mK, yK] = DATE_KEYS[w];
+    const next = { ...refund, [dK]: String(d), [mK]: String(m), [yK]: String(y) };
+    commitRefund(next);
+    closeCalendar();
+    blurRefund(w, next);
+  }
+  // Opened by its button (or a preview): at once when the chunk is here (fetched as the step opened, the usual case).
+  // Still on its way (a slow network): it opens when it arrives only if the student has not moved on to another field
+  // meanwhile; focus still in this date (a box, the button; a tap in Safari leaves it in the box) is not moving on.
+  function openCalendar(w: "start" | "end") {
+    if (CalView) { setCalOpen(w); calPress.current = null; return; }
+    const btn = (w === "start" ? calStartRef : calEndRef).current;
+    loadCalendar().then((m) => {
+      setCalView(() => m.default);
+      const a = document.activeElement;
+      if (a == null || a === document.body || btn?.closest("fieldset")?.contains(a)) setCalOpen(w);
+      calPress.current = null;          // from here a box losing focus has a relatedTarget (the calendar) or is leaving
+    }, () => {
+      calPress.current = null;
+      setCalFailed(true);
+      document.getElementById(REFUND_ID[w])?.focus();
+    });
+  }
+  // Closed by a pick, Escape or a click outside: focus goes back to its button (the effect beside calOpen).
+  function closeCalendar() { setCalOpen(null); }
+  function katkiProblems() {
+    const e: Partial<Record<RefundField, string>> = {};
+    const out = refundProblems(refund).map(({ field, code }) => {
+      const msg = refundMsg(refund, field, code);
+      e[field] = msg;
+      return { id: REFUND_ID[field], msg, code };
+    });
+    setRefundErr(e);
+    return out;
+  }
+  function nextFromKatki() {
+    setPayNote(payLooksOff(parseTl(refund.pay)));
+    const problems = katkiProblems();
+    if (problems.length) return showProblems(problems);
     goto("belgeler");
   }
 
@@ -351,6 +562,7 @@ export default function Submission(props: Props) {
     const d = draft; if (!d) return;
     setDraft(null);
     setName(d.name); setSid(d.sid); setEmail(d.email); setFlags(d.flags);
+    setRefund(d.flags.reimbursement ? restoreRefund(d.refund) : EMPTY_REFUND); setRefundErr({}); setPayNote(false);
     goto("kimlik");
     // Files go through the normal checks again (PDF signature, size, preview).
     for (const [k, f] of Object.entries(d.files)) if (f) await choose(k as DocKey, f);
@@ -359,6 +571,7 @@ export default function Submission(props: Props) {
     clearDraft();
     setDraft(null);
     setName(""); setSid(""); setEmail(""); setFlags({ saturday: false, reimbursement: false }); setPicked({}); setSlotErr({}); setErrors({});
+    setRefund(EMPTY_REFUND); setRefundErr({}); setPayNote(false);
     setAnnounce(text.recovery.discarded);
     if (step !== "hazirlik") goto("hazirlik");
   }
@@ -391,8 +604,10 @@ export default function Submission(props: Props) {
   function toggleFlag(f: SitFlag, on: boolean) {
     markChanged();
     setFlags((x) => ({ ...x, [f]: on }));
-    // Un-ticking a situation drops its files from the submission (as submit.js clearKey).
+    // Un-ticking a situation drops its files from the submission (as submit.js clearKey)...
     if (!on) setPicked((p) => { const n = { ...p }; for (const k of requiredDocs({ saturday: f === "saturday", reimbursement: f === "reimbursement" })) if (k.situational) delete n[k.key]; return n; });
+    // ...and the government contribution's details too: the step disappears and nothing of it is sent or kept.
+    if (!on && f === "reimbursement") { setRefund(EMPTY_REFUND); setRefundErr({}); setPayNote(false); }
   }
 
   // --- submit -----------------------------------------------------------------
@@ -407,17 +622,31 @@ export default function Submission(props: Props) {
     if (uploading.current) return;   // no double submit
     const t0 = Date.now();
     const p = phaseAt(t0, deadlineMs, graceDays); setNow(t0);
-    const block = (code: ValidationCode, message: string) => { fail("validation", code); setUpload({ stage: "error", message, network: false }); };
+    const block = (code: ValidationCode, message: string, html?: string) => {
+      fail("validation", code); setUpload({ stage: "error", message, network: false, ...(html ? { html } : {}) });
+    };
     if (p.name === "closed") { block("closed", F.errClosed); return; }
     if (p.name === "late" && !ack) { setErrors((e) => ({ ...e, ack: F.errAck })); showProblems([{ id: "suf-ack", msg: F.errAck, code: "late_ack" }]); return; }
+    // Devlet Katkısı checked again: the browser's back/forward buttons can reach Kontrol without passing the step.
+    if (flags.reimbursement) {
+      const problems = katkiProblems();
+      if (problems.length) { goto("katki"); showProblems(problems); return; }
+    }
     if (!portalUrl || !formKey.current) { block("unavailable", F.unavailable); return; }
     if (contract !== "ready") { block("not_verified", F.errNotVerified); return; }
+    // A portal that does not announce features.refund would drop these details. Gönder is disabled then (refundBlocked);
+    // this still holds the submission back, with no second analytics event (gate › refund_unavailable is already counted).
+    if (flags.reimbursement && !refundOk) {
+      setUpload({ stage: "error", message: F.errRefundUnavailable, network: false, html: `<p>${M(F.errRefundUnavailable)}</p>` });
+      return;
+    }
     if (hp) { fail("validation", "honeypot"); return; }
     if (totalBytes > MAX_TOTAL_MB * MB) { block("total_size", F.errTotal(MAX_TOTAL_MB)); return; }
     if (!requestId.current || dirty.current) { requestId.current = createRequestId(); dirty.current = false; }
     if (!requestId.current) { block("request_id", F.errRequestId); return; }
 
     const keys = sentKeys.slice();
+    const refundSent = flags.reimbursement ? normalizeRefund(refund) : undefined;
     uploading.current = true;
     setUpload({ stage: "preparing", n: 0, total: keys.length });
     track("submit_attempt", { files: keys.length, total_mb: Math.round(totalBytes / MB) });
@@ -434,12 +663,12 @@ export default function Submission(props: Props) {
       const files: Partial<Record<DocKey, { filename: string; dataB64: string }>> = {};
       keys.forEach((k, i) => { files[k] = { filename: picked[k]!.file.name, dataB64: b64[i] }; });
       const payload = buildPayload({ formKey: formKey.current, campaign, requestId: requestId.current, recaptchaToken,
-        name, studentId: sid, email, flags, hp, files });
+        name, studentId: sid, email, flags, hp, files, refund: refundSent });
       setUpload({ stage: "sending", total: keys.length });
       const res = await portal.current!.submit(JSON.stringify(payload), ctrl.signal);
       clearTimeout(timer);
       if (!res.ok) throw Object.assign(new Error(F.errServer(res.status)), { trackReason: `http_${res.status}` });
-      let out: { ok?: boolean; error?: string; submissionId?: string; submittedAt?: string; lateDays?: number };
+      let out: { ok?: boolean; error?: string; submissionId?: string; submittedAt?: string; lateDays?: number; refundSaved?: unknown };
       try { out = (await res.json()) as typeof out; } catch { throw Object.assign(new Error(F.errUnexpected), { trackReason: "bad_json" }); }
       if (!out || out.ok !== true) {
         const sc = serverCode(out?.error);
@@ -448,12 +677,17 @@ export default function Submission(props: Props) {
       uploading.current = false;
       clearDraft(); // submitted: nothing is kept on this device any more
       track("submit_success", { seconds: Math.round((Date.now() - t0) / 1000), late_days: typeof out.lateDays === "number" ? out.lateDays : p.daysLate });
+      // Code.gs adds refundSaved: true once the Geri Ödeme row is written. Without it the documents were still received;
+      // the receipt asks the student to email the assistants.
+      const refundUnsaved = !!refundSent && out.refundSaved !== true;
+      if (refundUnsaved) fail("server", "refund_unsaved");
       const at = out.submittedAt ? Date.parse(out.submittedAt) : NaN;
       setReceipt({ submissionId: out.submissionId || "", at: isNaN(at) ? null : at, lateDays: typeof out.lateDays === "number" ? out.lateDays : null,
-        keys, files: Object.fromEntries(keys.map((k) => [k, picked[k]!.file])) });
+        keys, files: Object.fromEntries(keys.map((k) => [k, picked[k]!.file])), refund: refundSent, refundUnsaved,
+        refundYkn: refundSent ? refund.idType === "ykn" : undefined });
       setUpload({ stage: "idle" });
       goto("makbuz", false);
-      history.replaceState({ sufStep: "makbuz" }, "");
+      history.replaceState({ sufStep: "makbuz", n: histPos.current }, "");
     } catch (err) {
       clearTimeout(timer);
       uploading.current = false;
@@ -491,7 +725,30 @@ export default function Submission(props: Props) {
       return;
     }
     if (mode === "sozlesme") { setStepState("kimlik"); setContract("failed"); setGate({ msg: F.gateMismatch, retry: true }); return; }
-    setFlags({ saturday: true, reimbursement: false });
+    // Devlet Katkısı previews: the longest flow (Saturday + government contribution, 6 documents), invented sample values.
+    const katki = ["katki", "katki-takvim", "katki-hata", "kontrol-katki", "done-katki"].includes(mode);
+    setFlags({ saturday: true, reimbursement: katki });
+    if (katki) { setRefund({ ...EMPTY_REFUND, ...SAMPLE.refund }); setRefundOk(true); }
+    if (mode === "katki") { setStepState("katki"); return; }
+    // The end date's calendar open (the start is filled, so it opens at the end typed and offers start … start + 180).
+    // Scrolled to its button first: an open calendar keeps the page from scrolling.
+    if (mode === "katki-takvim") {
+      setStepState("katki");
+      setTimeout(() => { calEndRef.current?.scrollIntoView({ block: "center" }); openCalendar("end"); }, 0);
+      return;
+    }
+    if (mode === "katki-hata") {
+      // A wrong check digit, the end before the start, a short SGK number, a wrong IBAN check and no pay
+      // (none of them valid).
+      const tc = SAMPLE.refund.tc.slice(0, 10) + String((Number(SAMPLE.refund.tc[10]) + 1) % 10);
+      const iban = SAMPLE.refund.iban.slice(0, 23) + String((Number(SAMPLE.refund.iban[23]) + 1) % 10);
+      const bad: RefundInput = { ...EMPTY_REFUND, ...SAMPLE.refund, tc, endD: "10", endM: "12", endY: "2026", sgk: SAMPLE.refund.sgk.slice(0, 25), iban, pay: "" };
+      const list = refundProblems(bad).map(({ field, code }) => ({ field, id: REFUND_ID[field], msg: refundMsg(bad, field, code) }));
+      setRefund(bad);
+      setRefundErr(Object.fromEntries(list.map((x) => [x.field, x.msg])));
+      setStepState("katki"); setSummary(list.map(({ id, msg }) => ({ id, msg })));
+      return;
+    }
     if (mode === "belgeler-bos") { setStepState("belgeler"); return; }
     if (mode === "belgeler") { setPicked({ rapor: { file: sample.rapor }, sicil: { file: sample.sicil } }); setSlotErr({ anketi: { msg: F.errNotPdf("anket.docx"), fix: F.fixNotPdf } }); setStepState("belgeler"); return; }
     if (mode === "belgeler-dosyalar") {
@@ -505,20 +762,27 @@ export default function Submission(props: Props) {
       });
       return;
     }
-    setPicked(Object.fromEntries(Object.entries(sample).map(([k, f]) => [k, { file: f }])));
-    if (mode === "kontrol") { setStepState("kontrol"); return; }
+    const docs: Partial<Record<DocKey, File>> = katki ? { ...sample, dekont: fake("Odeme_Dekontu.pdf", 180), ek1: fake("EK-1_Formu.pdf", 300) } : sample;
+    setPicked(Object.fromEntries(Object.entries(docs).map(([k, f]) => [k, { file: f }])));
+    if (mode === "kontrol" || mode === "kontrol-katki") { setStepState("kontrol"); return; }
     if (mode === "fail") { setStepState("kontrol"); setUpload({ stage: "error", message: networkMsg(), network: true }); return; }
     if (mode === "red") { setStepState("kontrol"); setUpload(serverFailure(serverError("Az önce bir gönderim aldık; birkaç saniye sonra tekrar deneyin.")!)); return; }
     if (mode === "sending") { setStepState("kontrol"); setUpload({ stage: "preparing", n: 2, total: 4 }); return; }
-    if (mode === "done") {
+    if (mode === "done" || mode === "done-katki") {
       const late = Number(new URLSearchParams(location.search).get("late")) || (lateNow ? phaseAt(Date.now(), deadlineMs, graceDays).daysLate : 0);
-      setReceipt({ submissionId: "3f9c2a1e-7b4d-4c1a-9e2f-0a1b2c3d4e5f", at: Date.now(), lateDays: late, keys: Object.keys(sample) as DocKey[], files: sample });
+      setReceipt({ submissionId: "3f9c2a1e-7b4d-4c1a-9e2f-0a1b2c3d4e5f", at: Date.now(), lateDays: late, keys: Object.keys(docs) as DocKey[], files: docs as Record<string, File>,
+        refund: katki ? normalizeRefund(SAMPLE.refund) : undefined });
       setStepState("makbuz");
     }
   }
 
   // --- render -----------------------------------------------------------------
-  const stepIndex = { kimlik: 1, belgeler: 2, kontrol: 3 }[step as "kimlik"] ?? 0;
+  const visible = visibleSteps(flags);
+  const stepIndex = visible.indexOf(step as FlowStep) + 1;
+  const stepOf = text.stepOf.replace("{n}", String(stepIndex)).replace("{total}", String(visible.length));
+  const R = text.refund;
+  // The identity number's label and hint follow the nationality chosen (R.ykn for a foreign national).
+  const fieldText = (f: RefundField) => (f === "tc" && refund.idType === "ykn" ? R.ykn : R.fields[f]);
 
   const lateBanner = isLate && phase && (
     <div className="suf-late" id="suf-late" role="status">
@@ -549,21 +813,116 @@ export default function Submission(props: Props) {
   );
 
   const stepper = stepIndex > 0 && (
-    <nav className="suf-steps" aria-label={text.stepOf.replace("{n}", String(stepIndex)).replace("{total}", "3")}>
-      <ol>{text.steps.map((s, i) => (
-        <li key={s} aria-current={i + 1 === stepIndex ? "step" : undefined} data-done={i + 1 < stepIndex || undefined}>
-          <span className="suf-steps__bar" aria-hidden="true" /><span>{s}</span>
+    <nav className="suf-steps" aria-label={stepOf}>
+      <ol>{visible.map((id, i) => (
+        <li key={id} aria-current={i + 1 === stepIndex ? "step" : undefined} data-done={i + 1 < stepIndex || undefined}>
+          <span className="suf-steps__bar" aria-hidden="true" /><span>{text.steps[id]}</span>
         </li>
       ))}</ol>
-      <span className="suf-steps__count mono">{text.stepOf.replace("{n}", String(stepIndex)).replace("{total}", "3")}</span>
+      <span className="suf-steps__count mono">{stepOf}</span>
     </nav>
   );
 
-  const back = (to: Step) => (
-    <Button className="btn btn--tertiary suf-back" id="suf-back" onPress={() => history.back()} isDisabled={uploading.current}
-      aria-label={`${text.back}: ${to === "hazirlik" ? text.prep.title : text.steps[{ kimlik: 0, belgeler: 1, kontrol: 2 }[to as "kimlik"]]}`}>
-      <Icon name="arrow-right" size={18} className="icon--flip" />{text.back}
-    </Button>
+  /** The Back button goes one entry back in history; its label names the step before this one. */
+  const back = (from: FlowStep) => {
+    const to = visible[visible.indexOf(from) - 1];
+    return (
+      <Button className="btn btn--tertiary suf-back" id="suf-back" onPress={() => history.back()} isDisabled={uploading.current}
+        aria-label={`${text.back}: ${to ? text.steps[to] : text.prep.title}`}>
+        <Icon name="arrow-right" size={18} className="icon--flip" />{text.back}
+      </Button>
+    );
+  };
+
+  // Devlet Katkısı inputs. Plain functions (not components), so a re-render never remounts an input under the cursor.
+  const refundInput = (f: Exclude<RefundField, "start" | "end">, o: { size?: "short" | "mid"; prefix?: string; suffix?: string; text?: boolean } = {}) => (
+    <TextField className={`suf-field${o.size ? ` suf-field--${o.size}` : ""}`} value={refund[f]} onChange={(v) => setRefundField(f, v)} onBlur={() => blurRefund(f)}
+      aria-describedby={f === "pay" && payNote ? "suf-pay-check" : undefined}
+      isInvalid={!!refundErr[f]} inputMode={o.text ? "text" : f === "pay" ? "decimal" : "numeric"} autoComplete="off" isRequired
+      maxLength={f === "company" ? REFUND_LIMITS.companyMax + REFUND_LIMITS.inputMaxLength
+        : f === "sgk" || f === "iban" ? REFUND_LIMITS.inputMaxLengthLong : REFUND_LIMITS.inputMaxLength}>
+      <Label>{fieldText(f).label}</Label>
+      <Text slot="description">{fieldText(f).hint}</Text>
+      <FieldError>{refundErr[f]}</FieldError>
+      {o.prefix || o.suffix
+        ? <div className="suf-affix">{o.prefix && <span className="suf-affix__fix mono" aria-hidden="true">{o.prefix}</span>}
+            <Input id={REFUND_ID[f]} className="react-aria-Input mono" spellCheck={false} />
+            {o.suffix && <span className="suf-affix__fix suf-affix__fix--end mono" aria-hidden="true">{o.suffix}</span>}</div>
+        : <Input id={REFUND_ID[f]} className={o.text ? undefined : "react-aria-Input mono"} spellCheck={false} />}
+      {/* The pay notice: a live region present from the start, so the text is announced when it appears. */}
+      {f === "pay" && <span className="suf-field__check" id="suf-pay-check" role="status">
+        {payNote && <><Icon name="info" size={16} /><Html html={M(F.payCheck)} /></>}</span>}
+    </TextField>
+  );
+  // A date as three boxes (day, month, year; GOV.UK pattern): one legend, one hint, one error for the group; the error is
+  // set when focus leaves the group, not between its boxes. The calendar button is part of the group, and so is its
+  // popover (rendered outside the fieldset): moving into or out of it does not count as leaving.
+  const refundDate = (w: "start" | "end") => {
+    const [dK, mK, yK] = DATE_KEYS[w];
+    const calRef = w === "start" ? calStartRef : calEndRef;
+    const range = datePickRange(refund, w, { start: campaign.internshipStart, end: campaign.internshipEnd });
+    const [ry, rm, rd] = range.value.split("-").map(Number);
+    const err = refundErr[w];
+    const box = (k: keyof RefundInput, label: string, id: string, size: "d" | "m" | "y") => (
+      <TextField className={`suf-field suf-date__box suf-date__box--${size}`} value={refund[k]} onChange={(v) => setRefundField(k, v)}
+        isInvalid={!!err} inputMode="numeric" autoComplete="off" isRequired maxLength={REFUND_LIMITS.inputMaxLength}
+        aria-describedby={[`suf-${w}-hint`, err ? `suf-${w}-err` : ""].filter(Boolean).join(" ")}>
+        <Label>{label}</Label>
+        <Input id={id} className="react-aria-Input mono" />
+      </TextField>
+    );
+    return (
+      <fieldset className="suf-date" onBlur={(e) => {
+        const to = e.relatedTarget as Element | null;
+        if (calPress.current === w || (to && (e.currentTarget.contains(to) || to.closest?.(".suf-cal-pop")))) return;
+        blurRefund(w);
+      }}>
+        <legend>{R.fields[w].label}</legend>
+        <span className="suf-date__hint" id={`suf-${w}-hint`}>{R.fields[w].hint}</span>
+        {err && <span className="suf-date__err" id={`suf-${w}-err`}>{err}</span>}
+        <div className="suf-date__boxes">
+          {box(dK, R.date.day, REFUND_ID[w], "d")}
+          {box(mK, R.date.month, `${REFUND_ID[w]}-m`, "m")}
+          {box(yK, R.date.year, `${REFUND_ID[w]}-y`, "y")}
+          {/* After a pick focus comes back here; its description says the date now in the boxes (screen readers). */}
+          {!calFailed && range.value && <span className="visually-hidden" id={`${REFUND_ID[w]}-cal-desc`}>
+            {R.date.entered.replace("{date}", longDate(lang, { y: ry, m: rm, d: rd }))}</span>}
+          {!calFailed && <Button ref={calRef} id={`${REFUND_ID[w]}-cal`} className="btn btn--secondary suf-date__pick"
+            aria-haspopup="dialog" aria-expanded={calOpen === w && CalView != null} aria-label={`${R.date.pick}, ${R.fields[w].label}`}
+            aria-describedby={range.value ? `${REFUND_ID[w]}-cal-desc` : undefined}
+            onPressStart={() => { calPress.current = w; }}
+            onPressEnd={() => { setTimeout(() => { if (calPress.current === w) calPress.current = null; }, 400); }}
+            onPress={() => openCalendar(w)}>
+            <Icon name="calendar-days" size={18} />{R.date.pick}
+          </Button>}
+          {calOpen === w && CalView && <CalView lang={lang} label={R.fields[w].label} triggerRef={calRef} onClose={closeCalendar}
+            {...range} onPick={(y, m, d) => pickRefundDate(w, y, m, d)} />}
+        </div>
+      </fieldset>
+    );
+  };
+  // Shown on Kimlik (under the situation), on the step and on Kontrol when the portal does not take the details (an older
+  // Code.gs).
+  const refundGate = refundBlocked && (
+    <div className="suf-gate suf-gate--refund" id="suf-refund-gate" role="alert"><Icon name="triangle-alert" size={20} /><Html html={M(F.errRefundUnavailable)} /></div>
+  );
+  // Kontrol: the full values, so the student can check them (IBAN in fours, dates in words, pay in TL).
+  const shown = flags.reimbursement ? normalizeRefund(refund) : null;
+  const tl = (kurus: number) => `${new Intl.NumberFormat(lang === "en" ? "en-GB" : "tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(kurus / 100)} ${R.currency}`;
+  const isoWords = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return iso ? longDate(lang, { y, m, d }) : ""; };
+  const idRows = (<>
+    <ReviewRow disabled={sending} k={text.identity.name} v={titleCaseName(name)} change={text.review.change} onChange={() => { goto("kimlik"); setTimeout(() => document.getElementById("suf-name")?.focus(), 60); }} />
+    <ReviewRow disabled={sending} k={text.identity.sid} v={sid.trim()} mono change={text.review.change} onChange={() => { goto("kimlik"); setTimeout(() => document.getElementById("suf-sid")?.focus(), 60); }} />
+    <ReviewRow disabled={sending} k={text.identity.email} v={email.trim()} change={text.review.change} onChange={() => { goto("kimlik"); setTimeout(() => document.getElementById("suf-email")?.focus(), 60); }} />
+    <ReviewRow disabled={sending} k={text.review.situations} v={SIT_FLAGS.filter((f) => flags[f]).map((f) => text.situations[f].label).join(" · ") || text.review.none} change={text.review.change} onChange={() => goto("kimlik")} />
+  </>);
+  const docRows = sentKeys.map((k) => (
+    <ReviewRow disabled={sending} key={k} k={text.docs[k]} v={<><span className="mono">{picked[k]!.file.name}</span> <span className="mono suf-size">{formatSize(lang, picked[k]!.file.size)}</span></>}
+      change={text.review.change} onChange={() => goto("belgeler")} />
+  ));
+  const refundRow = (f: RefundField, v: ReactNode, mono = false) => (
+    <ReviewRow disabled={sending} key={f} k={fieldText(f).label} v={v || "—"} mono={mono && !!v} change={text.review.change}
+      onChange={() => goto("katki", true, REFUND_ID[f])} />
   );
 
   const countdown = phase && phase.name === "open" && deadlineMs != null ? leftText(lang, left(now!, deadlineMs)) : isLate && phase ? F.late(phase.daysLate) : "";
@@ -626,6 +985,9 @@ export default function Submission(props: Props) {
                     {requiredDocs({ saturday: f === "saturday", reimbursement: f === "reimbursement" }).filter((d) => d.situational).map((d) => (
                       <span key={d.key} className="suf-doclist__row"><span className="suf-doc"><Icon name={DOC_ICON[d.key]} size={18} />{text.docs[d.key]}</span><span className="mono suf-limit">{text.documents.limit.replace("{mb}", String(MAX_MB[d.key]))}</span></span>
                     ))}
+                    {f === "reimbursement" && <span className="suf-doclist__note" id="suf-dekont-note">{text.documents.dekontHint}</span>}
+                    {f === "reimbursement" && <span className="suf-doclist__note" id="suf-ek1-note">{text.documents.ek1Hint}</span>}
+                    {f === "reimbursement" && <span className="suf-doclist__note" id="suf-refund-info">{text.prep.refundInfo}</span>}
                   </li>
                 ))}
               </ul>
@@ -678,16 +1040,67 @@ export default function Submission(props: Props) {
               <p className="suf-hint">{text.identity.situationsHint}</p>
               {SIT_FLAGS.map((f) => (
                 <div key={f} data-flag={f}>
-                  <Checkbox className="suf-sit" isSelected={flags[f]} onChange={(v) => toggleFlag(f, v)}>
+                  <Checkbox className="suf-sit" isSelected={flags[f]} onChange={(v) => toggleFlag(f, v)}
+                    aria-describedby={f === "reimbursement" && refundBlocked ? "suf-refund-gate" : undefined}>
                     <span className="suf-check__box" aria-hidden="true" />
                     <span className="suf-sit__text"><b>{text.situations[f].label}</b><span>{text.situations[f].hint}</span></span>
                   </Checkbox>
+                  {f === "reimbursement" && refundGate}
                 </div>
               ))}
             </fieldset>
             <div className="suf-actions">
-              <Button type="submit" className="btn btn--primary" id="suf-next">{text.next}</Button>
-              {back("hazirlik")}
+              <Button type="submit" className="btn btn--primary" id="suf-next" ref={keepFocusOnPress}>{text.next}</Button>
+              {back("kimlik")}
+            </div>
+          </form>
+        </section>
+      )}
+
+      {step === "katki" && (
+        <section className="suf-step" aria-labelledby="suf-h-katki">
+          {stepper}
+          <h2 className="suf-h" id="suf-h-katki" ref={headingRef} tabIndex={-1}>{R.title}</h2>
+          <p className="suf-lead">{R.lead}</p>
+          {errorSummary}
+          {refundGate}
+          <aside className="suf-callout suf-privacy" aria-labelledby="suf-privacy-title">
+            <p className="suf-privacy__title" id="suf-privacy-title"><Icon name="shield-check" size={18} />{R.privacy.title}</p>
+            <p>{R.privacy.text}</p>
+          </aside>
+          <form noValidate onSubmit={(e) => { e.preventDefault(); nextFromKatki(); }} className="suf-fields suf-katki">
+            <fieldset className="suf-group"><legend>{R.groups.personal}</legend>
+              {/* The nationality first: it decides which identity number the field below asks for. Switching keeps the
+                  number typed; a shown error follows the new choice (commitRefund). */}
+              <RadioGroup className="suf-idtype" orientation="horizontal" value={refund.idType === "ykn" ? "ykn" : "tc"}
+                onChange={(v) => commitRefund({ ...refund, idType: v === "ykn" ? "ykn" : "tc" })}>
+                <Label className="suf-idtype__label">{R.idType.legend}</Label>
+                <div className="suf-idtype__opts">
+                  {(["tc", "ykn"] as const).map((v) => (
+                    <Radio key={v} value={v} className="suf-radio"><span className="suf-radio__dot" aria-hidden="true" />{R.idType[v]}</Radio>
+                  ))}
+                </div>
+              </RadioGroup>
+              {refundInput("tc", { size: "short" })}
+            </fieldset>
+            <fieldset className="suf-group"><legend>{R.groups.internship}</legend>
+              {refundDate("start")}
+              {refundDate("end")}
+              {refundInput("workdays", { size: "short" })}
+            </fieldset>
+            <fieldset className="suf-group"><legend>{R.groups.company}</legend>
+              {refundInput("company", { text: true })}
+              {refundInput("vkn", { size: "short" })}
+              {refundInput("sgk", { size: "mid" })}
+              {refundInput("iban", { size: "mid", prefix: "TR" })}
+              {refundInput("staff", { size: "short" })}
+            </fieldset>
+            <fieldset className="suf-group"><legend>{R.groups.pay}</legend>
+              {refundInput("pay", { size: "short", suffix: R.currency })}
+            </fieldset>
+            <div className="suf-actions">
+              <Button type="submit" className="btn btn--primary" id="suf-next" ref={keepFocusOnPress}>{text.next}</Button>
+              {back("katki")}
             </div>
           </form>
         </section>
@@ -702,6 +1115,7 @@ export default function Submission(props: Props) {
           <div className="suf-slots">
             {slots.map((s, i) => (
               <Slot key={s.key} k={s.key} name={text.docs[s.key]} situational={s.situational && (i === 0 || !slots[i - 1].situational)} text={text} lang={lang}
+                hint={s.key === "ek1" ? text.documents.ek1Hint : s.key === "dekont" ? text.documents.dekontHint : undefined}
                 picked={picked[s.key]} error={slotErr[s.key]} onChoose={(f) => choose(s.key, f)} onRemove={() => removeFile(s.key)} disabled={uploading.current} />
             ))}
           </div>
@@ -714,7 +1128,7 @@ export default function Submission(props: Props) {
           </Meter></div>
           <div className="suf-actions">
             <Button className="btn btn--primary" id="suf-next" onPress={nextFromDocuments}>{text.next}</Button>
-            {back("kimlik")}
+            {back("belgeler")}
           </div>
         </section>
       )}
@@ -725,18 +1139,32 @@ export default function Submission(props: Props) {
           <h2 className="suf-h" id="suf-h-kontrol" ref={headingRef} tabIndex={-1}>{text.review.title}</h2>
           {errorSummary}
           {lateBanner}
-          <dl className="suf-review">
-            <ReviewRow disabled={sending} k={text.identity.name} v={titleCaseName(name)} change={text.review.change} onChange={() => { goto("kimlik"); setTimeout(() => document.getElementById("suf-name")?.focus(), 60); }} />
-            <ReviewRow disabled={sending} k={text.identity.sid} v={sid.trim()} mono change={text.review.change} onChange={() => { goto("kimlik"); setTimeout(() => document.getElementById("suf-sid")?.focus(), 60); }} />
-            <ReviewRow disabled={sending} k={text.identity.email} v={email.trim()} change={text.review.change} onChange={() => { goto("kimlik"); setTimeout(() => document.getElementById("suf-email")?.focus(), 60); }} />
-            <ReviewRow disabled={sending} k={text.review.situations} v={SIT_FLAGS.filter((f) => flags[f]).map((f) => text.situations[f].label).join(" · ") || text.review.none} change={text.review.change} onChange={() => goto("kimlik")} />
-            {sentKeys.map((k) => (
-              <ReviewRow disabled={sending} key={k} k={text.docs[k]} v={<><span className="mono">{picked[k]!.file.name}</span> <span className="mono suf-size">{formatSize(lang, picked[k]!.file.size)}</span></>}
-                change={text.review.change} onChange={() => goto("belgeler")} />
-            ))}
-          </dl>
+          {/* Without the government contribution: one list, exactly as before. With it: the student's rows, then the
+              contribution details under their own heading, then the documents under theirs. */}
+          {shown ? (<>
+            <dl className="suf-review">{idRows}</dl>
+            <h3 className="suf-sub" id="suf-review-katki">{R.title}</h3>
+            {refundGate}
+            <dl className="suf-katki-list" aria-labelledby="suf-review-katki">
+              {refundRow("tc", shown.tc, true)}
+              {refundRow("start", isoWords(shown.start))}
+              {refundRow("end", isoWords(shown.end))}
+              {refundRow("workdays", shown.workdays ? String(shown.workdays) : "", true)}
+              {refundRow("company", shown.company)}
+              {refundRow("vkn", shown.vkn, true)}
+              {refundRow("sgk", shown.sgk, true)}
+              {refundRow("iban", shown.iban.length > 2 ? groupIban(shown.iban) : "", true)}
+              {refundRow("staff", shown.staff ? String(shown.staff) : "", true)}
+              {payLooksOff(shown.payKurus)
+                ? refundRow("pay", <><span className="mono">{tl(shown.payKurus)}</span>
+                    <span className="suf-review__check" id="suf-pay-review-check"><Icon name="info" size={16} /><Html html={M(F.payCheck)} /></span></>)
+                : refundRow("pay", shown.payKurus ? tl(shown.payKurus) : "", true)}
+            </dl>
+            <h3 className="suf-sub" id="suf-review-docs">{text.review.files}</h3>
+            <dl className="suf-review-docs" aria-labelledby="suf-review-docs">{docRows}</dl>
+          </>) : <dl className="suf-review">{idRows}{docRows}</dl>}
           <p className="suf-summaryline mono">{F.summaryLine(sentKeys.length, formatSize(lang, totalBytes))}</p>
-          <p className="suf-declaration">{text.review.declaration}</p>
+          <p className="suf-declaration">{flags.reimbursement ? text.review.declarationRefund : text.review.declaration}</p>
           {recaptchaSiteKey && <Html as="p" className="suf-note" html={M(text.review.captcha)} />}
           {(upload.stage === "preparing" || upload.stage === "sending") && (
             <ProgressBar className="suf-progress" value={upload.stage === "preparing" ? upload.n : upload.total + 1} maxValue={(upload.stage === "preparing" ? upload.total : upload.total) + 2}
@@ -754,17 +1182,18 @@ export default function Submission(props: Props) {
           </div>
           <div className="suf-actions">
             <Button className="btn btn--primary" id="suf-submit" onPress={submit}
-              isDisabled={upload.stage === "preparing" || upload.stage === "sending" || contract !== "ready" || waitLeft > 0}>
+              isDisabled={upload.stage === "preparing" || upload.stage === "sending" || contract !== "ready" || waitLeft > 0 || refundBlocked}
+              aria-describedby={refundBlocked ? "suf-refund-gate" : undefined}>
               {upload.stage === "preparing" ? F.preparing(upload.n, upload.total) + "…" : upload.stage === "sending" ? F.sending + "…" : contract === "checking" ? F.checking
                 : upload.stage === "error" ? (waitLeft > 0 ? `${F.retry} (${waitLeft})` : F.retry) : text.review.submit}
             </Button>
-            {back("belgeler")}
+            {back("kontrol")}
           </div>
         </section>
       )}
 
       {step === "makbuz" && receipt && (
-        <section className="suf-receipt" id="suf-done" aria-labelledby="suf-done-title">
+        <section className={`suf-receipt${receipt.refund ? " suf-receipt--katki" : ""}`} id="suf-done" aria-labelledby="suf-done-title">
           {/* REVIEW-03 Note 2 (D-134): a calm confirmation head instead of the "ALINDI" stamp. */}
           <div className="suf-receipt__head">
             <div className="suf-receipt__title">
@@ -785,10 +1214,28 @@ export default function Submission(props: Props) {
             <div><dt>{text.receipt.term}</dt><dd>{termDisplay}</dd></div>
             {receipt.at != null && (
               <div className="suf-done__when"><dt>{text.receipt.received}</dt><dd><span className="mono">{longDateTime(lang, receipt.at)}</span>
-                {receipt.lateDays != null && <> · {receipt.lateDays > 0 ? <span className="chip chip--signal">{F.late(receipt.lateDays)}</span> : <span className="chip chip--success">{text.receipt.onTime}</span>}</>}
+                {/* Only a late submission is marked (maintainer, 2026-11-28); an on-time one shows the time. */}
+                {receipt.lateDays != null && receipt.lateDays > 0 && <> · <span className="chip chip--signal">{F.late(receipt.lateDays)}</span></>}
               </dd></div>
             )}
           </dl>
+          {receipt.refund && (
+            <section className="suf-receipt__katki" aria-labelledby="suf-done-katki">
+              <h3 className="suf-sub" id="suf-done-katki">{R.receipt.title}</h3>
+              {receipt.refundUnsaved && (<>
+                {/* On paper only, beside the heading (teslim.css): the details below were not confirmed as saved. */}
+                <p className="suf-receipt__unsaved-print" id="suf-done-refund-unsaved-print">{R.receipt.unsavedPrint}</p>
+                <div className="suf-receipt__unsaved suf-noprint" id="suf-done-refund-unsaved" role="alert"><Icon name="triangle-alert" size={20} /><Html as="p" html={M(R.receipt.unsaved)} /></div>
+              </>)}
+              <dl className="suf-receipt__facts">
+                {/* On paper a long company name (over 60 characters) keeps to two lines, the VKN beside it (teslim.css). */}
+                <div><dt>{R.receipt.company}</dt><dd><span className="suf-receipt__company" data-long={receipt.refund.company.length > 60 || undefined}>{receipt.refund.company}</span> · <span className="mono">{R.receipt.vkn} {receipt.refund.vkn.length === 11 ? maskId(receipt.refund.vkn) : receipt.refund.vkn}</span></dd></div>
+                <div><dt>{receipt.refundYkn ? R.ykn.label : R.fields.tc.label}</dt><dd className="mono" id="suf-done-tc">{maskId(receipt.refund.tc)}</dd></div>
+                <div><dt>{R.fields.iban.label}</dt><dd className="mono" id="suf-done-iban">{maskIban(receipt.refund.iban)}</dd></div>
+              </dl>
+              <p className="suf-note suf-noprint">{R.receipt.maskNote}</p>
+            </section>
+          )}
           <h3 className="suf-sub">{text.receipt.docs.replace("{n}", String(receipt.keys.length))}</h3>
           <ul className="suf-receipt__docs">{receipt.keys.map((k) => {
             const f = receipt.files[k] as File;
@@ -818,8 +1265,10 @@ function ReviewRow({ k, v, mono, change, onChange, disabled }: { k: string; v: R
   );
 }
 
-function Slot({ k, name, situational, text, lang, picked, error, onChoose, onRemove, disabled }: {
+function Slot({ k, name, situational, text, lang, hint, picked, error, onChoose, onRemove, disabled }: {
   k: DocKey; name: string; situational: boolean; text: TeslimText; lang: Lang; picked?: Picked; error?: { msg: string; fix?: string };
+  /** What this document must be (the EK-1: the coordinator-signed copy; the receipt: whose details it shows); read with
+   *  the slot's Choose button. */ hint?: string;
   onChoose: (f: File | undefined) => void; onRemove: () => void; disabled: boolean;
 }) {
   const state = error ? "error" : picked ? "added" : "waiting";
@@ -837,6 +1286,7 @@ function Slot({ k, name, situational, text, lang, picked, error, onChoose, onRem
         <div className="suf-slot__meta" id={`suf-slot-${k}`} tabIndex={-1}>
           <span className="suf-slot__name"><Icon name={DOC_ICON[k]} size={22} className="suf-slot__icon" />{name}</span>
           <span className="mono suf-limit">{limit}</span>
+          {hint && <span className="suf-slot__hint" id={`suf-slot-${k}-hint`}>{hint}</span>}
           <span className={`suf-slot__state suf-slot__state--${state}`}>
             {state === "added" && <Icon name="check" size={16} />}
             {state === "error" && <Icon name="circle-alert" size={16} />}
@@ -855,7 +1305,8 @@ function Slot({ k, name, situational, text, lang, picked, error, onChoose, onRem
         )}
         <div className="suf-slot__actions">
           <FileTrigger acceptedFileTypes={[".pdf", "application/pdf"]} onSelect={(list) => onChoose(list ? Array.from(list)[0] : undefined)}>
-            <Button className="btn btn--secondary suf-slot__pick" isDisabled={disabled} aria-label={`${picked ? text.documents.change : text.documents.choose}: ${name}`}>
+            <Button className="btn btn--secondary suf-slot__pick" isDisabled={disabled} aria-label={`${picked ? text.documents.change : text.documents.choose}: ${name}`}
+              aria-describedby={hint ? `suf-slot-${k}-hint` : undefined}>
               {picked ? text.documents.change : text.documents.choose}
             </Button>
           </FileTrigger>

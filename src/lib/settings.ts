@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { z } from "astro/zod";
 import YAML from "yaml";
 import { seritGeometrisi, type TakvimRow } from "./calendar";
-import { DAY_MS, parseEnDate, parseLock, parseTrDate, sameDay, type Ymd } from "./dates";
+import { DAY_MS, parseEnDate, parseLock, parseTrDate, sameDay, yearRange, type Ymd } from "./dates";
 
 const TakvimSchema = z.object({
   tarih: z.string().optional(), tarih_en: z.string().optional(),
@@ -18,6 +18,8 @@ const TakvimSchema = z.object({
   kategori: z.string().optional(),
   staj_durum: z.enum(["kapali", "kosullu"]).optional(),
   notu: z.string().optional(), notu_en: z.string().optional(),
+  /** Dates not final yet: the strip draws the block dashed, with a legend entry. */
+  tahmini: z.boolean().optional(),
 });
 
 const SettingsSchema = z.object({
@@ -45,8 +47,10 @@ const SettingsSchema = z.object({
     recaptcha_site_key: z.string(),
   }),
   /** Optional one-line remark under the results file on Sonuçlar (RESULTS-01), e.g. that late submissions follow. */
-  sonuclar: z.object({ not: z.string().default(""), not_en: z.string().default("") }).strict()
-    .refine((o) => !o.not === !o.not_en, "sonuclar.not ve not_en birlikte doldurulmalı").default({ not: "", not_en: "" }),
+  /** `ilan_gun`: results are announced on average within this many days after the deadline ({resultsDays} in the copy). */
+  sonuclar: z.object({ not: z.string().default(""), not_en: z.string().default(""), ilan_gun: z.number().int().min(1).max(90) })
+    .strict()
+    .refine((o) => !o.not === !o.not_en, "sonuclar.not ve not_en birlikte doldurulmalı").default({ not: "", not_en: "", ilan_gun: 15 }),
   serit_baslangic: z.string(),
   serit_bitis: z.string(),
   takvim: z.array(TakvimSchema),
@@ -122,6 +126,18 @@ export function formKey(s: Settings): string {
 
 export const settings = loadSettings();
 export const site = deriveSite(settings);
+
+/** The calendar strip's visible year: "2027", or "2026–2027" when the strip spans two years.
+ *  From settings.yml › serit_baslangic / serit_bitis, never written by hand. */
+export function stripYearLabel(s: Pick<Site, "stripStart" | "stripEnd"> = site): string {
+  return yearRange(s.stripStart, s.stripEnd);
+}
+
+/** The year the calendar section's heading carries ("Staj Yapılabilecek Dönemler · 2027"): only for a one-year strip.
+ *  A strip across two years has no year in the heading (no dash in a heading); its range is in the strip label only. */
+export function headingYear(s: Pick<Site, "stripStart" | "stripEnd"> = site): string | null {
+  return s.stripStart.y === s.stripEnd.y ? String(s.stripStart.y) : null;
+}
 
 /** The announcement to show at `now`, or null (absent, or its end time has passed). */
 export interface Announcement { tr: string; en: string; untilMs: number; id: string; dismissible: boolean }

@@ -41,13 +41,15 @@ Also local: `npm run test:visual` (screenshots, macOS baselines, not committed),
 
 | To change… | Edit | Example |
 |---|---|---|
-| a date, deadline, late window, contact, link, calendar row | `settings.yml` | `teslim_kilit: "2026-10-12 10:00"` |
+| a date, deadline, late window, contact, link, calendar row | `settings.yml` | `teslim_kilit: "2027-02-12 10:00"` |
 | a site-wide announcement | `settings.yml › duyuru` | see QUICKSTART |
+| when results come out (average days after the deadline) | `settings.yml › sonuclar.ilan_gun` | `ilan_gun: 15` |
 | a rule | `src/content/rules/<n>-*.yaml` | change the `tr:` and `en:` text of `- no: "2.3"` |
 | a key figure on Kurallar | the rule's `highlight` | `value: { tr: "20 sayfa", en: "20 pages" }` |
 | a term definition (EK-1, Sicil Formu) | `src/content/glossary.yaml` | `definition: { tr: "…", en: "…" }` |
 | Süreç, Rapor, SSS, Formlar, Sonuçlar, İletişim | `src/content/docs/<page>.yaml` | a section's `blocks` |
 | Home or Teslim wording, server error texts | `src/content/pages/home.yaml`, `teslim.yaml` | `title: { tr: "…", en: "…" }` |
+| Teslim form messages under the fields (incl. the Devlet Katkısı step), step and gate notices | `src/i18n/ui.ts` › `tr.flow` and `en.flow` (code, not YAML: change both languages) | `refundEmpty: { tc: "…" }` |
 | page titles / meta descriptions / nav labels | `src/content/pages/chrome.yaml` | `description: { tr: "…", en: "…" }` |
 | search synonyms | `src/content/search-keywords.yaml` | a group of equivalent words |
 | a downloadable form | `public/belgeler/<file>` (same file name = same URL) | |
@@ -100,13 +102,13 @@ carry no `page`/`lang` properties — keep new events to 1–3 properties.
 | `stage` | `code` values |
 |---|---|
 | `closed` | `closed` (portal shown closed) |
-| `gate` | `mismatch` / `unreachable` / `unavailable` (term contract check) |
-| `validation` | `required_fields`, `sid_format`, `email_invalid`, `email_domain`, `missing_required`, `missing_situational`, `late_ack`, `total_size`, `not_verified`, `unavailable`, `request_id`, `closed`, `honeypot` |
+| `gate` | `mismatch` / `unreachable` / `unavailable` (term contract check; `unavailable` = no portal URL or form key in the build); `refund_unavailable` = the government-contribution situation is ticked but the portal does not announce `features.refund` (an older Code.gs): the notice shows and Gönder stays disabled, sent once per page load |
+| `validation` | `required_fields`, `sid_format`, `email_invalid`, `email_domain`, `missing_required`, `missing_situational`, `late_ack`, `total_size`, `not_verified`, `unavailable`, `request_id`, `closed`, `honeypot`; Devlet Katkısı step: `tc_invalid`, `start_invalid`, `end_invalid`, `dates_order`, `workdays_invalid`, `company_invalid`, `vkn_invalid`, `sgk_invalid`, `iban_invalid`, `staff_invalid`, `pay_invalid`. Only the first problem's code is sent. `unavailable` = no portal URL or form key in the build (a portal without `features.refund` is `gate` › `refund_unavailable`) |
 | `file` | `not_pdf`, `too_large` (+ `doc`) |
 | `upload` | `network`, `timeout`, `captcha`, `http_<status>`, `bad_json`, `other` |
-| `server` | Code.gs rejection, mapped from its Turkish message in `SERVER_ERRORS` (`src/lib/submission/contract.ts`): `captcha_failed`, `invalid_key`, `missing_doc`, `not_pdf`, `too_large`, `bad_content`, `total_size`, `rate_limited`, `busy`, `in_progress`, `rollback`, `contract_mismatch`, `server_error`, … — `unknown` = a message missing from `SERVER_ERRORS` |
+| `server` | Code.gs rejection, mapped from its Turkish message in `SERVER_ERRORS` (`src/lib/submission/contract.ts`): `captcha_failed`, `invalid_key`, `missing_doc`, `not_pdf`, `too_large`, `bad_content`, `total_size`, `rate_limited`, `busy`, `in_progress`, `rollback`, `contract_mismatch`, `server_error`, the Devlet Katkısı refusals `refund_missing`, `refund_tc`, `refund_dates`, `refund_workdays`, `refund_company`, `refund_vkn`, `refund_sgk`, `refund_iban`, `refund_staff`, `refund_pay`, … — `unknown` = a message missing from `SERVER_ERRORS`. `refund_unsaved` = the submission succeeded but the reply has no `refundSaved: true` (the Geri Ödeme row is not confirmed); sent after `submit_success`, and the receipt asks the student to email the assistants |
 
-When a new `error:` string is added to Code.gs, add it to `SERVER_ERRORS` with a code, give it TR/EN text in `src/content/pages/teslim.yaml › serverErrors`, and run `node scripts/baseline/code_gs_snapshot.mjs` (the unit tests fail until every Code.gs message has a text).
+When a new `error:` string is added to Code.gs, add it to `SERVER_ERRORS` with a code, give it TR/EN text in `src/content/pages/teslim.yaml › serverErrors`, and run `node scripts/baseline/code_gs_snapshot.mjs` (the unit tests fail until every Code.gs message has a text). The rest of that checklist (the Devlet Katkısı rules kept in step on both sides, the local-only Code.gs test): `_maintainer/DEPLOYMENT.md`, "If Code.gs changes".
 
 ### Script options
 

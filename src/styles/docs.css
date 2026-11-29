@@ -62,7 +62,7 @@ ol.dl > li > * { grid-column: 2; }
 .results__empty { font-weight: 600; }
 
 /* Callouts (as on Kurallar, D-50): framed card, no fill */
-.callout { border: 2px solid var(--ink); background: var(--surface); padding: 14px 18px 16px; display: grid; gap: 8px; font-family: var(--font-ui); font-size: 1rem; line-height: 1.5; }
+.callout { border: 2px solid var(--ink); background: var(--surface); padding: 14px 18px 16px; display: grid; align-content: start; gap: 8px; font-family: var(--font-ui); font-size: 1rem; line-height: 1.5; }
 .callout--danger, .callout--warning { border-color: var(--signal); }
 .callout__title { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 10px; }
 /* FINAL-CHECK F-02 (D-178): on Gazete pages a callout's text follows the running text (0.88 ×, never below 16 px), so it

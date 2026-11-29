@@ -3,8 +3,8 @@
 - id: ek1
   term: { tr: "EK-1", en: "EK-1" }
   definition:
-    tr: Staj öncesinde sigorta girişi için doldurulan form; şirkete imzalatılarak staj koordinatörüne iletilir. Şirket devlet katkısı talep ediyorsa aynı form kullanılır.
-    en: The form completed before the internship so that the University can register your insurance; it is signed by the company and sent to the internship coordinator. The same form is used if the company claims the government contribution.
+    tr: "Staj öncesinde sigorta girişi için doldurulan form; şirkete imzalatılarak staj koordinatörüne iletilir. Şirket devlet katkısı talep ediyorsa aynı form bu süreci de kapsar ve teslimde formun staj koordinatörü {coordinatorName} tarafından imzalanmış nüshası yüklenir."
+    en: "The form completed before the internship so that the University can register your insurance; it is signed by the company and sent to the internship coordinator. If the company claims the government contribution, the same form covers that process as well, and the copy signed by the internship coordinator, {coordinatorName}, is uploaded with the submission."
 - id: sicil
   term: { tr: "Staj Sicil Formu", en: "Trainee Evaluation Form" }
   definition:

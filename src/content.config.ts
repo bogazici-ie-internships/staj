@@ -117,14 +117,28 @@ const teslim = defineCollection({
     }).strict(),
     prep: z.object({
       eyebrow: L, title: L, lead: L, deadline: L, lateRule: L, required: L, situational: L, multiple: L, limits: L,
-      exceptionsTitle: L, exceptions: z.array(L).length(2), ek1Note: L, start: L, forms: L,
+      exceptionsTitle: L, exceptions: z.array(L).length(2), ek1Note: L, start: L, forms: L, refundInfo: L, refundShort: L, dekontShort: L, ek1Short: L,
     }).strict(),
-    steps: z.array(L).length(3), stepOf: L, back: L, next: L,
+    /** Keyed by step id (Submission.tsx › FlowStep); the flow shows katki only with the reimbursement situation. */
+    steps: z.object({ kimlik: L, katki: L, belgeler: L, kontrol: L }).strict(), stepOf: L, back: L, next: L,
+    /** Devlet Katkısı (3308) step: one label and hint per field of contract.ts › RefundField. */
+    refund: z.object({
+      title: L, lead: L,
+      privacy: z.object({ title: L, text: L }).strict(),
+      groups: z.object({ personal: L, internship: L, company: L, pay: L }).strict(),
+      /** The nationality above the identity number; ykn: that field's label and hint for a foreign national. */
+      idType: z.object({ legend: L, tc: L, ykn: L }).strict(),
+      ykn: z.object({ label: L, hint: L }).strict(),
+      fields: z.object(Object.fromEntries(REFUND_FIELDS.map((f) => [f, z.object({ label: L, hint: L }).strict()]))).strict(),
+      date: z.object({ day: L, month: L, year: L, pick: L, entered: L }).strict(),
+      currency: L,
+      receipt: z.object({ title: L, company: L, vkn: L, maskNote: L, unsaved: L, unsavedPrint: L }).strict(),
+    }).strict(),
     identity: z.record(z.string(), L),
     documents: z.record(z.string(), L),
-    review: z.object({ title: L, you: L, situations: L, none: L, files: L, change: L, declaration: L, submit: L, captcha: L }).strict(),
+    review: z.object({ title: L, you: L, situations: L, none: L, files: L, change: L, declaration: L, declarationRefund: L, submit: L, captcha: L }).strict(),
     receipt: z.object({
-      title: L, reference: L, referenceHint: L, received: L, term: L, status: L, onTime: L, docs: L,
+      title: L, reference: L, referenceHint: L, received: L, term: L, status: L, docs: L,
       download: L, downloadHint: L, nextTitle: L, next: z.array(L), ek1: L, print: L, zone: L, printFoot: L,
     }).strict(),
     serverErrors: z.object(Object.fromEntries(SERVER_TEXT_KEYS.map((k) => [k, L]))).strict(),
@@ -146,5 +160,5 @@ const layout = defineCollection({
 });
 
 import { docs } from "./content/schemas/docs";
-import { SERVER_TEXT_KEYS } from "./lib/submission/contract";
+import { REFUND_FIELDS, SERVER_TEXT_KEYS } from "./lib/submission/contract";
 export const collections = { rules, glossary, chrome, home, kurallarPage, teslim, docs, layout };

@@ -29,8 +29,8 @@ rules:
   - no: "3.6"
     source: department   # not in the Handbook (UPDATE-02 A2)
     body:
-      tr: "Stajınızı Boğaziçi'nin **ders dönemi içinde**, örneğin **Erasmus veya değişim** programındayken yaptıysanız raporunuz **staj bitiminden itibaren en geç 3 hafta içinde** teslim edilir; aksi hâlde **geç teslim kuralları** uygulanır."
-      en: "If you complete an internship **during a Boğaziçi academic term**, for example while on **Erasmus or another exchange** programme, the report must be submitted **within 3 weeks of the end of the internship**; otherwise the **late-submission rules** apply."
+      tr: "Stajınızı Boğaziçi'nin **ders dönemi içinde**, örneğin **Erasmus veya değişim** programındayken yaptıysanız raporunuz **staj bitiminden itibaren en geç 3 hafta içinde** teslim edilir; aksi hâlde **geç teslim kuralları** uygulanır. Bahar döneminin ilk haftasında (18–22 Ocak 2027) tamamlanan kış stajları için bu süre değil, kış stajlarının son teslim tarihi geçerlidir."
+      en: "If you complete an internship **during a Boğaziçi academic term**, for example while on **Erasmus or another exchange** programme, the report must be submitted **within 3 weeks of the end of the internship**; otherwise the **late-submission rules** apply. For winter internships completed in the first week of the Spring semester (January 18–22, 2027), the winter internship deadline applies instead."
   - no: "3.7"
     terms: [sicil]
     body:

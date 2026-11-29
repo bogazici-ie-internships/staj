@@ -15,6 +15,7 @@ export interface TakvimRow {
   baslik: string; baslik_en?: string;
   kategori?: string; staj_durum?: "kapali" | "kosullu";
   notu?: string; notu_en?: string;
+  tahmini?: boolean;
 }
 
 /** Python's round(x, 2) for the values this module produces. */

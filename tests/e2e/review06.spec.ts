@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { SITE, open } from "./helpers";
+import { SETTINGS, SITE, open } from "./helpers";
 
 const text = (rel: string) => readFileSync(join(SITE, rel, "index.html"), "utf8")
   .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
@@ -87,7 +87,8 @@ test("Note 3: phones — one-line strip, the full-width button only on Home (men
       const bb = await page.locator(".ph__in").evaluate((el) => getComputedStyle(el).borderBottomStyle);
       expect(bb, `/${rel} rule under the title`).toBe("none");
       const h1 = await page.locator("h1").boundingBox();
-      const band = (await page.locator(".duyuru").boundingBox())?.height ?? 0;   // below a settings.yml › duyuru band (D-185)
+      // below a settings.yml › duyuru band (D-185); no band: 0 (locator.boundingBox() would wait for one)
+      const band = await page.evaluate(() => document.querySelector(".duyuru")?.getBoundingClientRect().height ?? 0);
       expect(h1!.y - band, `/${rel} title starts higher`).toBeLessThan(200);
     }
   }
@@ -102,7 +103,7 @@ test("Note 4: N-01 … N-07", async ({ page }) => {
   // N-01 Home EK-1 item carries the previous-workday rule; N-04 payment documents in lower case.
   expect(text("")).toContain("En geç gün iş günü değilse formu bir önceki iş gününe kadar gönderiniz.");   // LANGUAGE-01 wording
   expect(text("en/")).toContain("If that latest day is not a workday, send the form by the previous workday.");
-  expect(text("")).toContain("Cumartesi Yazısı ile ödeme dekontu veya bordro ve EK-1");
+  expect(text("")).toContain(`ödeme dekontu veya bordro ile staj koordinatörü ${SETTINGS.iletisim.staj_sorumlusu.ad} tarafından imzalanmış EK-1`);
   // N-05 SSS title in workdays; N-06 time of submission; N-07 reworded sentence in five places.
   expect(text("sss/")).toContain("40 iş gününden fazla staj yapabilir miyim?");
   expect(text("en/sss/")).toContain("Can I do more than 40 workdays?");

@@ -87,6 +87,18 @@ test("F-02: mean line length ≤ ~100 characters on Gazete pages (text, callouts
     }
   }
 });
+// The Devlet Katkısı step in its own test (same widths, same limit as F-02's Teslim screens), so F-02 keeps its
+// time budget.
+test("F-02: mean line length ≤ ~100 characters on the Teslim Devlet Katkısı step (TR and EN) at every width", async ({ page }) => {
+  for (const w of [768, 900, 961, 1000, 1023, 1024, 1180, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    for (const rel of ["teslim/?preview=katki", "en/teslim/?preview=katki"]) {
+      await open(page, rel);
+      await page.waitForTimeout(300);
+      expect(await meanLine(page, "main p, main li, main dd", ".teslim > :not(.teslim__side)"), `${rel} ${w}px`).toBeLessThanOrEqual(100);
+    }
+  }
+});
 
 test("F-03, F-04: receipt sentence names the page and says to save the receipt first; no duration claim on Teslim", async ({ page }) => {
   for (const [rel, s] of [["teslim/?preview=done", "önce bu makbuzu kaydediniz; ardından Belge Teslimi sayfasını yeniden açarak"],

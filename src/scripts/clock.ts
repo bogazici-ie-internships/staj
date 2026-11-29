@@ -2,7 +2,8 @@
 // the deadline strip chip and the calendar's Bugün marker. The HTML carries
 // absolute dates; this only adds "how long" and "where are we now".
 import { left, leftText, phaseAt } from "../lib/phase";
-import { DAY_MS, TR_OFFSET_MS, type Lang } from "../lib/dates";
+import { longDate, trYmd, type Lang } from "../lib/dates";
+import { isoYmd, todayOnStrip } from "../lib/calendar-today";
 import { ui } from "../i18n/ui";
 
 function updateStrip(now: number) {
@@ -31,24 +32,48 @@ function updateStrip(now: number) {
 
 function updateToday(now: number) {
   document.querySelectorAll<HTMLElement>("[data-today-track]").forEach((track) => {
-    const start = Date.parse(`${track.dataset.start}T00:00:00+03:00`);
-    const end = Date.parse(`${track.dataset.end}T00:00:00+03:00`) + DAY_MS;
     const marker = track.querySelector<HTMLElement>("[data-today]");
-    if (!marker || isNaN(start)) return;
-    if (now < start || now >= end) { marker.hidden = true; return; }
+    const at = todayOnStrip(now, track.dataset.start, track.dataset.end);
+    if (!marker || !at) return;
+    const out = track.querySelector<HTMLElement>("[data-today-out]");
+    if (!at.on) { marker.hidden = true; if (out) showTodayOut(out, at.side, now, track); return; }
+    if (out) out.hidden = true;
     // Day precision in Turkey time, centred on today.
-    const day = Math.floor((now + TR_OFFSET_MS) / DAY_MS) - Math.floor((start + TR_OFFSET_MS) / DAY_MS);
-    const total = Math.round((end - start) / DAY_MS);
-    marker.style.setProperty("--x", `${((day + 0.5) / total) * 100}%`);
+    marker.style.setProperty("--x", `${at.x}%`);
     marker.hidden = false;
+    placeTodayChip(marker);
     track.dataset.todayReady = "true";
   });
+}
+
+// Today before the strip's first day or after its last: the Bugün chip waits at that edge, its caret pointing out of
+// the strip (CalendarStrip.astro › [data-today-out]); screen readers hear today's date and the strip's edge date.
+function showTodayOut(out: HTMLElement, side: "start" | "end", now: number, track: HTMLElement) {
+  const lang = (document.documentElement.lang === "en" ? "en" : "tr") as Lang;
+  const edge = isoYmd(side === "start" ? track.dataset.start : track.dataset.end)!;
+  const C = ui[lang].cal;
+  out.setAttribute("aria-label", (side === "start" ? C.beforeStart : C.afterEnd)(longDate(lang, trYmd(now)), longDate(lang, edge)));
+  out.dataset.side = side;
+  out.hidden = false;
+}
+
+// The Bugün chip sits left of its line; in the strip's first days it would be cut off by the scroll box, so it moves
+// to the right of the line there (CalendarStrip.astro › [data-flip]). Measured in px: call after the marker is shown.
+function placeTodayChip(marker: HTMLElement) {
+  const chip = marker.querySelector<HTMLElement>(".chip");
+  marker.toggleAttribute("data-flip", !!chip && marker.offsetLeft < chip.offsetWidth + 8);
+}
+function placeTodayChips() {
+  document.querySelectorAll<HTMLElement>("[data-today]:not([hidden])").forEach(placeTodayChip);
 }
 
 function scrollStripToToday() {
   // Phones open the scrollable strip at today, not January (as yearbar.js did).
   document.querySelectorAll<HTMLElement>("[data-strip-scroll]").forEach((sc) => {
     const marker = sc.querySelector<HTMLElement>("[data-today]");
+    // After the strip's last day the Bugün chip waits at its right edge: open there. Before its first day, at the start.
+    const out = sc.querySelector<HTMLElement>("[data-today-out]");
+    if (out && !out.hidden && out.dataset.side === "end") { sc.scrollLeft = sc.scrollWidth; return; }
     if (!marker || marker.hidden || sc.scrollWidth <= sc.clientWidth + 1) return;
     const x = marker.offsetLeft;
     sc.scrollLeft = Math.max(0, x - sc.clientWidth / 3);
@@ -71,6 +96,10 @@ function tick() {
   if (submitted) { updateToday(Date.now()); return; } const now = Date.now(); updateStrip(now); updateToday(now); }
 tick();
 scrollStripToToday();
+// The chip's width depends on the web font, and the strip's width (above its 860 px minimum) on the window.
+document.fonts?.ready.then(placeTodayChips);
+let resizeFrame = 0;
+addEventListener("resize", () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(placeTodayChips); });
 // Minute precision: align to the next minute boundary, then every minute.
 setTimeout(() => { tick(); setInterval(tick, 60_000); }, 60_000 - (Date.now() % 60_000) + 50);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });

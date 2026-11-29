@@ -16,7 +16,14 @@ situations:
     when: { tr: "Cumartesi günleri çalıştıysanız", en: "If you worked on Saturdays" }
   reimbursement:
     label: { tr: "Şirket, staj ücretim için devlet katkısı talep ediyor", en: "The company is claiming the government contribution for my internship pay" }
-    hint: { tr: "Ödeme dekontu veya bordro ile staj başında kullanılan aynı EK-1 gerekir. Yüklemeden önce EK-1'in eksiksiz doldurulduğundan emin olunuz.", en: "A payment receipt or payslip and the same EK-1 used at the start of the internship are required. Before uploading, make sure that the EK-1 is filled in completely." }
+    # Devlet katkısı (3308): the next step asks for the company's details (refund below);
+    # keep the EK-1 sentence (REVIEW-05 B-09).
+    # The EK-1 uploaded here is the copy signed by the internship coordinator (settings.yml › iletisim.staj_sorumlusu);
+    # the company-signed EK-1 sent before the internship is not enough. The same rule is on the EK-1 slot
+    # (documents.ek1Hint), on Hazırlık and in the side panel (prep.ek1Short).
+    hint:
+      tr: "Ödeme dekontu veya bordro ile staj koordinatörü {coordinatorName} tarafından imzalanmış EK-1 gerekir; yalnızca şirketin imzaladığı nüsha yeterli değildir. Dekont veya bordroda sizin ve şirketin bilgileri yer almalıdır. Yüklemeden önce EK-1'in eksiksiz doldurulduğundan emin olunuz. Sonraki adımda devlet katkısı bilgileri istenecektir. Kamu kurumlarında ve yurt dışında yapılan stajlarda devlet katkısı uygulanmaz."
+      en: "A payment receipt or payslip and the EK-1 signed by the internship coordinator, {coordinatorName}, are required; a copy signed only by the company is not enough. The receipt or payslip must show your details and the company's. Before uploading, make sure that the EK-1 is filled in completely. The government contribution details are requested in the next step. The government contribution does not apply to internships at public institutions or abroad."
     when: { tr: "Şirket devlet katkısı talep ediyorsa", en: "If the company claims the government contribution" }
 prep:
   eyebrow: { tr: "Teslim · {term}", en: "Submission · {term}" }
@@ -35,8 +42,8 @@ prep:
   limits: { tr: "Dosyaların toplam boyutu {total} MB'tan küçük olmalıdır. @std.bogazici.edu.tr uzantılı e-posta adresinizi kullanınız.", en: "The total file size must be less than {total} MB. Use your email address ending in @std.bogazici.edu.tr." }
   exceptionsTitle: { tr: "Aşağıdaki durumlarda bu form kullanılmamalıdır", en: "This form must not be used in the following cases" }
   exceptions:
-    - tr: "Stajınızı ders dönemi içinde (ör. Erasmus veya değişim programı sırasında) yaptıysanız belgelerinizi staj bitiminden itibaren en geç 3 hafta içinde [e-posta ile](page:iletisim) iletiniz ([SSS: Uygunluk ve Zamanlama](page:sss#uygunluk-zamanlama))."
-      en: "If you completed your internship during an academic term (e.g. on Erasmus or another exchange programme), send your documents [by email](page:iletisim) within 3 weeks of the end of the internship ([FAQ: Eligibility and Timing](page:sss#uygunluk-zamanlama))."
+    - tr: "Stajınızı ders dönemi içinde (ör. Erasmus veya değişim programı sırasında) yaptıysanız belgelerinizi staj bitiminden itibaren en geç 3 hafta içinde [e-posta ile](page:iletisim) iletiniz ([SSS: Uygunluk ve Zamanlama](page:sss#uygunluk-zamanlama)). Bahar döneminin ilk haftasında (18–22 Ocak 2027) tamamlanan kış stajları bunun dışındadır; onlar için bu formu kullanınız."
+      en: "If you completed your internship during an academic term (e.g. on Erasmus or another exchange programme), send your documents [by email](page:iletisim) within 3 weeks of the end of the internship ([FAQ: Eligibility and Timing](page:sss#uygunluk-zamanlama)). This does not apply to winter internships completed in the first week of the Spring semester (January 18–22, 2027); use this form for them."
     - tr: "Mezuniyet için yalnızca stajınız kaldıysa belgelerinizi [genel staj e-posta adresine](page:iletisim) iletiniz."
       en: "If the internship is the only remaining requirement for your graduation, send your documents to the [general internship email address](page:iletisim)."
   ek1Note:
@@ -44,10 +51,27 @@ prep:
     en: "If your insurance was started with the EK-1, this submission is **not sufficient**: you must also submit the completion document from the company to [{accounting}](page:surec#sonrasi) ([{accountingEmail}](mailto:{accountingEmail})). If you do not send it, your insurance is not closed and you cannot do another compulsory internship."
   start: { tr: "Başla", en: "Start" }
   forms: { tr: "Formları indir", en: "Download the forms" }
+  # Devlet katkısı (3308): under the government-contribution documents on Hazırlık, and its short form in the side panel.
+  refundInfo:
+    tr: "Bu durumda şirketten ayrıca işletmenin vergi dairesine kayıtlı tam adını (unvanını), vergi kimlik numarasını, SGK işyeri sicil numarasını, IBAN'ını ve çalışan personel sayısını alınız; formda bunlar ayrı bir adımda istenir. Kamu kurumlarında ve yurt dışında yapılan stajlarda devlet katkısı uygulanmaz."
+    en: "In this case, also get the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN and number of employees from the company; the form asks for them in a separate step. The government contribution does not apply to internships at public institutions or abroad."
+  refundShort:
+    tr: "Formda istenecek bilgiler: işletmenin kayıtlı unvanı, vergi kimlik numarası, SGK işyeri sicil numarası, IBAN'ı ve çalışan personel sayısı"
+    en: "Details the form asks for: the company's registered name, Tax Identification Number, SGK workplace registration number, IBAN and number of employees"
+  # Side panel, under the government-contribution documents: what the receipt or payslip shows (documents.dekontHint in
+  # short) and which EK-1 is uploaded (documents.ek1Hint in short).
+  dekontShort:
+    tr: "Dekont veya bordro: sizin ve şirketin bilgilerinin yer aldığı belge"
+    en: "Receipt or payslip: one that shows your details and the company's"
+  ek1Short:
+    tr: "EK-1: staj koordinatörü {coordinatorName} tarafından imzalanmış nüsha"
+    en: "EK-1: the copy signed by the internship coordinator, {coordinatorName}"
+# Keyed by step id. The flow shows only the steps that apply: katki only with the government-contribution situation.
 steps:
-  - { tr: "Öğrenci Bilgileri", en: "Student Information" }
-  - { tr: "Belgeler", en: "Documents" }
-  - { tr: "Kontrol", en: "Review" }
+  kimlik: { tr: "Öğrenci Bilgileri", en: "Student Information" }
+  katki: { tr: "Devlet Katkısı", en: "Government Contribution" }
+  belgeler: { tr: "Belgeler", en: "Documents" }
+  kontrol: { tr: "Kontrol", en: "Review" }
 stepOf: { tr: "Adım {n} / {total}", en: "Step {n} of {total}" }
 back: { tr: "Geri", en: "Back" }
 next: { tr: "Devam", en: "Continue" }
@@ -60,8 +84,88 @@ identity:
   email: { tr: "Öğrenci e-posta adresi", en: "Student email address" }
   emailHint: { tr: "@std.bogazici.edu.tr uzantılı adresiniz", en: "Your address ending in @std.bogazici.edu.tr" }
   situationsTitle: { tr: "Durumunuza uygun seçenekleri işaretleyiniz", en: "Select the options that apply" }
-  situationsHint: { tr: "Hiçbiri durumunuza uymuyorsa boş bırakınız. Seçimleriniz, bir sonraki adımda istenecek belgeleri belirler.", en: "Leave them blank if none applies. Your selection determines which documents are requested in the next step." }
+  situationsHint: { tr: "Hiçbiri durumunuza uymuyorsa boş bırakınız. Seçimleriniz, sonraki adımlarda istenecek bilgileri ve belgeleri belirler.", en: "Leave them blank if none applies. Your selection determines which details and documents are requested in the next steps." }
   honeypot: { tr: "Bu alanı boş bırakınız", en: "Leave this field empty" }
+# Devlet Katkısı (3308) step: only when the company claims the government contribution (situations.reimbursement). The
+# fields are the input columns of the official "Devlet Katkısı Hesaplama Tablosu"; the checks are the portal's
+# (src/lib/submission/contract.ts › refundProblems), their texts are in src/i18n/ui.ts › flow.refundEmpty /
+# refundInvalid.
+# The title is the step name the server texts use (serverErrors › refund_*).
+refund:
+  title: { tr: "Devlet Katkısı Bilgileri", en: "Government Contribution Details" }
+  lead:
+    tr: "Şirketiniz staj ücretiniz için devlet katkısı talep ettiğinden aşağıdaki bilgiler gereklidir. İşletme bilgilerini şirketin insan kaynakları veya muhasebe biriminden alınız."
+    en: "Because your company is claiming the government contribution for your internship pay, the details below are required. Get the company details from the company's human resources or accounting department."
+  privacy:
+    title: { tr: "Kişisel Verileriniz", en: "Your Personal Data" }
+    # KVKK notice approved by the internship coordinator: change it only with their approval.
+    text:
+      tr: "Bu adımda girdiğiniz bilgiler yalnızca 3308 sayılı Kanun kapsamındaki devlet katkısı başvurusunun hazırlanması amacıyla Endüstri Mühendisliği Bölümü staj koordinasyonu tarafından kullanılır ve ilgili birime iletilir."
+      en: "The information you enter in this step is used by the internship coordination of the Department of Industrial Engineering solely to prepare the government contribution application under Law No. 3308, and is forwarded to the relevant unit."
+  groups:
+    personal: { tr: "Kişisel", en: "Personal" }
+    internship: { tr: "Staj", en: "Internship" }
+    company: { tr: "İşletme", en: "Company" }
+    pay: { tr: "Ücret", en: "Pay" }
+  # Above the identity number: the nationality (maintainer, 2026-11-29). A foreign national enters the Yabancı Kimlik
+  # No (official name; 11 digits starting with 99) in the same field, with the label and hint of `ykn`.
+  idType:
+    legend: { tr: "Uyruğunuz", en: "Your nationality" }
+    tc: { tr: "T.C. vatandaşıyım", en: "I am a Turkish citizen" }
+    ykn: { tr: "Yabancı uyrukluyum", en: "I am a foreign national" }
+  ykn:
+    label: { tr: "Yabancı Kimlik No", en: "Foreign Identity Number" }
+    hint: { tr: "99 ile başlayan 11 haneli numaranız; ikamet izni kartınızda yazar", en: "Your 11-digit number starting with 99, shown on your residence permit card" }
+  fields:
+    tc:
+      label: { tr: "T.C. Kimlik No", en: "T.C. Identity Number" }
+      hint: { tr: "11 haneli kimlik numaranız", en: "Your 11-digit identity number" }
+    start:
+      label: { tr: "Staj başlangıç tarihi", en: "Internship start date" }
+      hint: { tr: "Gün, ay ve yıl; ör. 14 12 2026", en: "Day, month and year, e.g. 14 12 2026" }
+    end:
+      label: { tr: "Staj bitiş tarihi", en: "Internship end date" }
+      hint: { tr: "Gün, ay ve yıl; ör. 15 1 2027", en: "Day, month and year, e.g. 15 1 2027" }
+    workdays:
+      label: { tr: "Toplam staj iş günü", en: "Total internship workdays" }
+      hint: { tr: "Staj Sicil Formu'ndaki “Çalıştığı gün sayısı”", en: "The “Days present” figure on the Trainee Evaluation Form" }
+    company:
+      label: { tr: "İşletme adı / unvanı", en: "Company name / legal title" }
+      hint: { tr: "Vergi dairesine kayıtlı tam ad", en: "The full name registered with the tax office" }
+    vkn:
+      label: { tr: "Vergi Kimlik No", en: "Tax Identification Number" }
+      hint: { tr: "10 hane (şahıs işletmelerinde 11 haneli T.C. Kimlik No)", en: "10 digits (for a sole proprietorship, the 11-digit T.C. Identity Number)" }
+    sgk:
+      label: { tr: "SGK işyeri sicil no", en: "SGK workplace registration number" }
+      hint: { tr: "26 hane", en: "26 digits" }
+    iban:
+      label: { tr: "IBAN", en: "IBAN" }
+      hint: { tr: "İşletmenin IBAN'ı; TR yazılıdır, kalan 24 haneyi giriniz.", en: "The company's IBAN; TR is already filled in, enter the remaining 24 digits." }
+    staff:
+      label: { tr: "Çalışan personel sayısı", en: "Number of employees" }
+      hint: { tr: "İşletmede çalışan toplam personel sayısı", en: "The total number of people the company employs" }
+    pay:
+      label: { tr: "Staj boyunca alınan toplam net ücret", en: "Total net pay received during the internship" }
+      hint: { tr: "TL olarak; dekont veya bordrolardaki net tutarların toplamı, ör. 25.000,50", en: "In TL; the sum of the net amounts on the payment receipts or payslips, e.g. 25,000.50" }
+  # pick: the button beside the three boxes that opens a calendar (typing in the boxes still works). entered: the
+  # button's description for screen readers while the boxes hold a usable date, so a pick is confirmed when focus
+  # comes back to it.
+  date: { day: { tr: "Gün", en: "Day" }, month: { tr: "Ay", en: "Month" }, year: { tr: "Yıl", en: "Year" },
+    pick: { tr: "Takvimden seç", en: "Choose from calendar" }, entered: { tr: "Girilen tarih: {date}", en: "Date entered: {date}" } }
+  currency: { tr: "TL", en: "TL" }
+  # On the receipt (one A4 page): company and VKN, then the T.C. Kimlik No and the IBAN masked in the page itself.
+  receipt:
+    title: { tr: "Devlet Katkısı", en: "Government Contribution" }
+    company: { tr: "İşletme", en: "Company" }
+    vkn: { tr: "VKN", en: "Tax ID" }
+    maskNote: { tr: "Kimlik numaraları ve IBAN, güvenliğiniz için kısmen gösterilir.", en: "Identity numbers and the IBAN are shown only in part, for your security." }
+    # The portal accepted the submission but its reply does not confirm that the details were written (no refundSaved).
+    unsaved:
+      tr: "Belgeleriniz alındı; ancak devlet katkısı bilgilerinizin kaydedildiği doğrulanamadı. Formu yeniden göndermeyiniz; referans numaranızı belirterek e-posta ile [staj asistanlarına](page:iletisim) başvurunuz."
+      en: "Your documents have been received, but it could not be confirmed that your government contribution details were saved. Do not submit the form again; email the [internship assistants](page:iletisim) and quote your reference number."
+    # The same on the printed receipt, in one line beside the heading (no link on paper):
+    # the details below were not confirmed.
+    unsavedPrint: { tr: "Kaydedildiği doğrulanamadı; staj asistanlarına başvurunuz.", en: "Not confirmed as saved; contact the internship assistants." }
 documents:
   title: { tr: "Belgeleri Yükleyin", en: "Upload Your Documents" }
   lead: { tr: "Her belgeyi ayrı bir PDF dosyası olarak yükleyiniz. Seçtiğiniz dosyalar bu adımda kontrol edilir; gönderim son adımda yapılır.", en: "Upload each document as a separate PDF file. The files you choose are checked at this step; they are sent only at the final step." }
@@ -77,6 +181,14 @@ documents:
   preview: { tr: "İlk sayfa önizlemesi: {name}", en: "First-page preview: {name}" }
   pages: { tr: "{n} sayfa", en: "{n} pages" }
   previewHint: { tr: "Doğru dosyayı seçtiğinizi ilk sayfa önizlemesinden kontrol ediniz.", en: "Use the first-page preview to check that you have chosen the correct file." }
+  # On the payment receipt slot (and under the government-contribution rows on Hazırlık): whose details it shows.
+  dekontHint:
+    tr: "Dekont veya bordroda sizin ve şirketin bilgileri (ör. adınız soyadınız ve şirketin kayıtlı unvanı) yer almalıdır."
+    en: "The receipt or payslip must show your details and the company's (e.g. your full name and the company's registered name)."
+  # On the EK-1 slot (and under the EK-1 row on Hazırlık): the copy signed by the internship coordinator.
+  ek1Hint:
+    tr: "Staj koordinatörü {coordinatorName} tarafından imzalanmış EK-1'i yükleyiniz; yalnızca şirketin imzaladığı nüsha yeterli değildir."
+    en: "Upload the EK-1 signed by the internship coordinator, {coordinatorName}; a copy signed only by the company is not enough."
 review:
   title: { tr: "Bilgilerinizi Kontrol Edin", en: "Review Your Submission" }
   you: { tr: "Öğrenci bilgileri", en: "Student information" }
@@ -87,6 +199,10 @@ review:
   declaration:
     tr: "Yüklediğim belgelerin bana ait, eksiksiz ve doğru olduğunu; eksik veya hatalı belgelerin değerlendirme sürecini geciktirebileceğini kabul ederim."
     en: "I confirm that the documents I have uploaded are my own, complete and accurate, and I acknowledge that missing or incorrect documents may delay the evaluation."
+  # With the government contribution the student also types the Devlet Katkısı details: the declaration covers them.
+  declarationRefund:
+    tr: "Yüklediğim belgelerin bana ait olduğunu, belgelerin ve girdiğim bilgilerin eksiksiz ve doğru olduğunu; eksik veya hatalı belgelerin değerlendirme sürecini geciktirebileceğini kabul ederim."
+    en: "I confirm that the documents I have uploaded are my own and that they and the details I have entered are complete and accurate, and I acknowledge that missing or incorrect documents may delay the evaluation."
   submit: { tr: "Onaylıyorum ve gönder", en: "Confirm and submit" }
   captcha:
     tr: "Bu form reCAPTCHA ile korunur. Google [Gizlilik Politikası](https://policies.google.com/privacy) ve [Hizmet Şartları](https://policies.google.com/terms) geçerlidir."
@@ -105,14 +221,13 @@ receipt:
   received: { tr: "Alındı", en: "Received" }
   term: { tr: "Dönem", en: "Term" }
   status: { tr: "Durum", en: "Status" }
-  onTime: { tr: "Zamanında", en: "On time" }
   docs: { tr: "Alınan Belgeler ({n})", en: "Documents Received ({n})" }
   download: { tr: "İndir", en: "Download" }
   downloadHint: { tr: "Gönderdiğiniz dosyaları indirerek doğru belgeleri yüklediğinizi kontrol edebilirsiniz. Bu bağlantılar sayfa kapatıldığında geçerliliğini yitirir.", en: "You can download the files you sent to check that you uploaded the correct documents. These links expire when the page is closed." }
   nextTitle: { tr: "Sonraki Adımlar", en: "Next Steps" }
   next:
     - { tr: "Bu sayfa teslim belgenizdir; yazdırınız veya PDF olarak kaydediniz.", en: "This page is your proof of submission; print it or save it as a PDF." }
-    - { tr: "Değerlendirme sonuçları periyodik olarak ilan edilir; sonuç listesine [Sonuçlar](page:sonuclar) sayfasından erişebilirsiniz.", en: "Evaluation results are announced periodically; you can access the results list through the [Results](page:sonuclar) page." }
+    - { tr: "Değerlendirme sonuçları son teslim tarihinden sonra ortalama {resultsDays} gün içinde ilan edilir; sonuç listesine [Sonuçlar](page:sonuclar) sayfasından erişebilirsiniz.", en: "Evaluation results are announced on average within {resultsDays} days after the deadline; you can access the results list through the [Results](page:sonuclar) page." }
     - { tr: "Teslimden sonra eksik veya hatalı bir belgeyi tamamlamak üzere aynı stajın formunu yeniden göndermeyiniz; belgeyi referans numaranızı belirterek e-posta ile [staj asistanlarına](page:iletisim) iletiniz. Eksik belge staj asistanlarına ulaştığında teslim tamamlanmış sayılır.", en: "To complete a missing or incorrect document after submission, do not submit the form again for the same internship; email the document to the [internship assistants](page:iletisim) and quote your reference number. The submission is complete once the missing document reaches the internship assistants." }
     # REVIEW-06 Note 4 (N-02): a second internship is a separate submission; a sentence, no new button.
     # FINAL-CHECK F-03: "this page" meant the receipt in item 1; this item now says which page to reopen, and to save the receipt first.
@@ -179,8 +294,8 @@ serverErrors:
     tr: "Devlet katkısı için **Ödeme Dekontu veya Bordro** zorunludur. Belgeler adımında ekleyiniz."
     en: "A **Payment Receipt or Payslip** is required for the government contribution. Add it in the Documents step."
   missing_ek1:
-    tr: "Devlet katkısı için staj başında kullanılan **EK-1** zorunludur. Belgeler adımında ekleyiniz."
-    en: "The **EK-1** used at the start of the internship is required for the government contribution. Add it in the Documents step."
+    tr: "Devlet katkısı için staj koordinatörü {coordinatorName} tarafından imzalanmış **EK-1** zorunludur. Belgeler adımında ekleyiniz."
+    en: "The **EK-1** signed by the internship coordinator, {coordinatorName}, is required for the government contribution. Add it in the Documents step."
   bad_content:
     tr: "{doc} dosyasının içeriği okunamadı. Dosyayı yeniden PDF olarak kaydedip Belgeler adımında yeniden seçiniz."
     en: "The content of {doc} could not be read. Save the file as a PDF again and select it again in the Documents step."
@@ -208,6 +323,38 @@ serverErrors:
   server_error:
     tr: "Sunucuda beklenmeyen bir hata oluştu. Yeniden deneyiniz; sorun sürerse [staj asistanlarına](page:iletisim) başvurunuz."
     en: "An unexpected error occurred on the server. Try again; if the problem continues, contact the [internship assistants](page:iletisim)."
+  # Devlet katkısı (3308): Code.gs re-checks the Devlet Katkısı step (contract.ts › REFUND_ERRORS). The step is titled
+  # "Devlet Katkısı Bilgileri" / "Government Contribution Details".
+  refund_missing:
+    tr: "Devlet katkısı bilgileri eksik. Devlet Katkısı Bilgileri adımında tüm alanları kontrol ediniz."
+    en: "The government contribution details are incomplete. Check every field in the Government Contribution Details step."
+  refund_tc:
+    tr: "Kimlik numarası geçerli değil. Devlet Katkısı Bilgileri adımında T.C. Kimlik No'nuzu ya da 99 ile başlayan Yabancı Kimlik No'nuzu kontrol ediniz."
+    en: "The identity number is not valid. Check your T.C. Identity Number or your Foreign Identity Number starting with 99 in the Government Contribution Details step."
+  refund_dates:
+    tr: "Staj tarihleri geçerli değil. Devlet Katkısı Bilgileri adımında başlangıç ve bitiş tarihlerini kontrol ediniz; aradaki süre en fazla 180 gün olabilir."
+    en: "The internship dates are not valid. Check the start and end dates in the Government Contribution Details step; they can be at most 180 days apart."
+  refund_workdays:
+    tr: "Toplam staj iş günü sayısı geçerli değil. Devlet Katkısı Bilgileri adımında bu sayıyı staj tarihlerinize göre kontrol ediniz."
+    en: "The total number of internship workdays is not valid. Check it against your internship dates in the Government Contribution Details step."
+  refund_company:
+    tr: "İşletme adı geçerli değil. Devlet Katkısı Bilgileri adımında işletmenin tam adını kontrol ediniz."
+    en: "The company name is not valid. Check the full company name in the Government Contribution Details step."
+  refund_vkn:
+    tr: "Vergi Kimlik No geçerli değil. Devlet Katkısı Bilgileri adımında 10 haneli numarayı (şahıs işletmelerinde 11 haneli T.C. Kimlik No) kontrol ediniz."
+    en: "The Tax Identification Number is not valid. Check the 10-digit number (for a sole proprietorship, the 11-digit T.C. Identity Number) in the Government Contribution Details step."
+  refund_sgk:
+    tr: "SGK işyeri sicil numarası geçerli değil. Devlet Katkısı Bilgileri adımında 26 haneli numarayı kontrol ediniz."
+    en: "The SGK workplace registration number is not valid. Check the 26-digit number in the Government Contribution Details step."
+  refund_iban:
+    tr: "IBAN geçerli değil. Devlet Katkısı Bilgileri adımında işletmenin IBAN'ını kontrol ediniz."
+    en: "The IBAN is not valid. Check the company's IBAN in the Government Contribution Details step."
+  refund_staff:
+    tr: "Çalışan personel sayısı geçerli değil. Devlet Katkısı Bilgileri adımında bu sayıyı kontrol ediniz."
+    en: "The number of employees is not valid. Check it in the Government Contribution Details step."
+  refund_pay:
+    tr: "Ücret tutarı geçerli değil. Devlet Katkısı Bilgileri adımında staj boyunca aldığınız toplam net ücreti kontrol ediniz."
+    en: "The pay amount is not valid. Check the total net pay you received during the internship in the Government Contribution Details step."
 help:
   title: { tr: "Teslimde Sorun Yaşarsanız", en: "If You Have Problems Submitting" }
   items:

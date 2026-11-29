@@ -28,6 +28,7 @@ lead:
     groups:
       - anchor: { tr: rehber-kurallar, en: guide-and-rules }
         title: { tr: Rehber ve Kurallar, en: Guide and Rules }
+        when: false
         src: formlar.md:10 · formlar.en.md:10
         rows:
           - doc: Revised-Handbook-of-Internship.pdf
@@ -91,8 +92,8 @@ lead:
     blocks:
       - kind: p
         text:
-          tr: "Bu belgelerin hazır bir şablonu yoktur; belgeler **şirketten** alınır: cumartesi günleri çalışıldıysa imzalı veya kaşeli bir yazı, şirket devlet katkısı talep ediyorsa ödeme dekontu veya bordro ile staj başındaki aynı EK-1. Ayrıntılar: [Stajdan Sonra](page:surec#sonrasi)."
-          en: "There is no template for these documents; they are obtained from the **company**: a signed or stamped letter if you worked on Saturdays, and, if the company claims the government contribution, a payment receipt or payslip together with the same EK-1 used at the start of the internship. Details: [After the Internship](page:surec#sonrasi)."
+          tr: "Bu belgelerin hazır bir şablonu yoktur; belgeler **şirketten** alınır: cumartesi günleri çalışıldıysa imzalı veya kaşeli bir yazı, şirket devlet katkısı talep ediyorsa öğrencinin ve şirketin bilgilerini gösteren ödeme dekontu veya bordro. Devlet katkısında bunun yanında **staj koordinatörü {coordinatorName} tarafından imzalanmış EK-1** yüklenir; yalnızca şirketin imzaladığı nüsha yeterli değildir. Teslim formu ayrıca işletmenin vergi dairesine kayıtlı tam adını, vergi kimlik numarasını, SGK işyeri sicil numarasını, IBAN'ını ve çalışan personel sayısını ister; bunları da şirketten alınız. Ayrıntılar: [Stajdan Sonra](page:surec#sonrasi)."
+          en: "There is no template for these documents; they are obtained from the **company**: a signed or stamped letter if you worked on Saturdays, and, if the company claims the government contribution, a payment receipt or payslip showing the student's and the company's details. For the government contribution, **the EK-1 signed by the internship coordinator, {coordinatorName}**, is uploaded as well; a copy signed only by the company is not enough. The submission form also asks for the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN and number of employees; get these from the company as well. Details: [After the Internship](page:surec#sonrasi)."
         src: formlar.md:39 · formlar.en.md:39
   - kind: callout
     tone: note
@@ -101,7 +102,7 @@ lead:
     blocks:
       - kind: p
         text:
-          tr: "Yukarıda listelenen belgeler dışında öğrencilere ek belge verilmez. İhtiyaç duyduğunuz diğer evraklar (ör. Cumartesi Yazısı, ödeme dekontu veya bordro, EK-1 kopyası) **şirketinizden** veya kendi kayıtlarınızdan alınız."
-          en: "No documents other than those listed above are issued to students. Any other paperwork you need (e.g. the Saturday Work Letter, a payment receipt or payslip, or your copy of the EK-1) is obtained from **your company** or from your own records."
+          tr: "Yukarıda listelenen belgeler dışında öğrencilere ek belge verilmez. İhtiyaç duyduğunuz diğer evraklar (ör. Cumartesi Yazısı, ödeme dekontu veya bordro) **şirketinizden** veya kendi kayıtlarınızdan alınız."
+          en: "No documents other than those listed above are issued to students. Any other paperwork you need (e.g. the Saturday Work Letter or a payment receipt or payslip) is obtained from **your company** or from your own records."
         src: formlar.md:45 · formlar.en.md:46
 sections: []

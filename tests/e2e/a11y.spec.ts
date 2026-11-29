@@ -26,11 +26,12 @@ for (const scheme of ["light", "dark"] as const) {
       expect(await axe(page)).toEqual([]);
     });
   }
-  for (const preview of ["kimlik", "belgeler", "kontrol", "fail", "done"]) {
+  for (const preview of ["kimlik", "belgeler", "kontrol", "fail", "done", "katki", "katki-takvim", "katki-hata", "kontrol-katki", "done-katki"]) {
     test(`axe ${scheme}: teslim ?preview=${preview}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await open(page, `teslim/?preview=${preview}`);
       await page.waitForSelector(`[data-step]`);
+      if (preview === "katki-takvim") await page.waitForSelector(".suf-cal-pop .suf-cal__title");   // its own chunk
       await page.waitForTimeout(200);
       expect(await axe(page)).toEqual([]);
     });

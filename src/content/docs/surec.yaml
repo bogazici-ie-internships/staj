@@ -59,7 +59,7 @@ sections:
                   en: The **workplace, department and internship type cannot be changed** during the internship, so choose correctly from the start.
                 src: surec/index.md:38 · surec/index.en.md:39
           - kind: callout
-            tone: warning
+            tone: note
             title: { tr: Ders Dönemleriyle Çakışma, en: Overlap with Courses }
             src: surec/index.md:41 · surec/index.en.md:42
             blocks:
@@ -68,6 +68,11 @@ sections:
                   tr: "Staj döneminiz **kayıtlı olduğunuz derslerle çakışamaz**; bu kural Güz, Bahar ve **Yaz Okulu** için aynıdır. Stajlar **yaz** veya **dönem arası tatilinde**, ders almadığınız zamanlarda yapılır. **Final sınavları dönemi** bu kuralın **istisnasıdır**: dersler sona erdiği için final haftasında (final sınavlarıyla örtüşse bile) staja başlayabilirsiniz. Çakışma yasağı **ders işleme dönemi** için geçerlidir, final dönemi için geçerli değildir."
                   en: "Your internship **cannot overlap with courses you are enrolled in**; this applies equally to Fall, Spring and **Summer School**. Internships take place during **summer** or **semester breaks**, when you are not taking courses. The **final exam period** is an **exception**: because classes have ended, you may start an internship during finals week (even if it overlaps with exams). The overlap rule applies to the **instruction period**, not to the final exam period."
                 src: surec/index.md:42 · surec/index.en.md:43
+              - kind: p
+                text:
+                  tr: "**2026-2027 yılına özel olarak** kış stajı, Bahar döneminin ilk haftasında da sürebilir ve **en geç 22 Ocak 2027'de** tamamlanır."
+                  en: "**For 2026–2027 only**, a winter internship may continue into the first week of the Spring semester and must end **by January 22, 2027**."
+                src: new — Faculty Board decision 2026/32 (2026-2027 only)
           - kind: callout
             tone: note
             title: { tr: ÇAP ve Yandal Öğrencileri, en: Double-Major (ÇAP) and Minor (Yandal) Students }
@@ -101,8 +106,8 @@ sections:
         blocks:
           - kind: p
             text:
-              tr: "Kanun gereği tüm stajyerler, staj süresince iş kazası ve meslek hastalıklarına karşı **Boğaziçi Üniversitesi tarafından sigortalanır**. **Sigorta girişiniz EK-1 ile yapılır**; şirket **staj ücretine devlet katkısı** talep ediyorsa aynı form bu süreci de kapsar."
-              en: "By law, all interns are **insured by Boğaziçi University** against occupational accidents and occupational diseases during the internship. **Your insurance registration is made with the EK-1**; if the company claims a **government contribution towards your internship pay**, the same form covers that process as well."
+              tr: "Kanun gereği tüm stajyerler, staj süresince iş kazası ve meslek hastalıklarına karşı **Boğaziçi Üniversitesi tarafından sigortalanır**. **Sigorta girişiniz EK-1 ile yapılır**; şirket **staj ücretine devlet katkısı** talep ediyorsa aynı form bu süreci de kapsar. Bu durumda teslim formunda istenecek şu bilgileri **stajınız sürerken** şirketten alınız: işletmenin vergi dairesine kayıtlı tam adı (unvanı), vergi kimlik numarası, SGK işyeri sicil numarası, IBAN ve çalışan personel sayısı."
+              en: "By law, all interns are **insured by Boğaziçi University** against occupational accidents and occupational diseases during the internship. **Your insurance registration is made with the EK-1**; if the company claims a **government contribution towards your internship pay**, the same form covers that process as well. In that case, **while your internship is still going on**, get from the company the details that the submission form will ask for: the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN and number of employees."
             src: surec/index.md:66 · surec/index.en.md:68
           - kind: files
             items:
@@ -162,8 +167,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: Şirket kendi staj sigortasını sağlıyorsa EK-1 gerekmez ve bu adımı atlayabilirsiniz; ancak **EK-1'i yine de doldurmanızı öneririz**.
-                  en: If the company provides its own internship insurance, the EK-1 is not required and you may skip this step; **we nevertheless recommend completing the EK-1**.
+                  tr: "Şirket kendi staj sigortasını sağlıyorsa EK-1 gerekmez ve bu adımı atlayabilirsiniz; ancak **EK-1'i yine de doldurmanızı öneririz**. Şirket devlet katkısı talep edecekse EK-1 yine gereklidir."
+                  en: "If the company provides its own internship insurance, the EK-1 is not required and you may skip this step; **we nevertheless recommend completing the EK-1**. If the company will claim the government contribution, the EK-1 is still required."
                 src: surec/index.md:92 · surec/index.en.md:94
   - anchor: { tr: sirasinda, en: sirasinda }
     title: { tr: Staj Sırasında, en: During the Internship }
@@ -281,7 +286,7 @@ sections:
                   en: You may send a scanned copy **by email**.
                 src: surec/index.md:167 · surec/index.en.md:171
           - kind: callout
-            tone: danger
+            tone: note
             title: { tr: EK-1 ile Başlayan Sigortayı Kapatın, en: Close the Insurance Started with the EK-1 }
             src: surec/index.md:169 · surec/index.en.md:173
             blocks:
@@ -351,8 +356,8 @@ sections:
                 ordered: true
                 items:
                   - text:
-                      tr: "**Ödeme dekontu veya bordro** ve **EK-1**: şirket stajyere ödeme yaptıysa **ve** bu ücret için **devlet katkısı** talep ediyorsa, dekont veya bordrodan **biri** ile staj başındaki **aynı EK-1** birlikte yüklenir."
-                      en: "**Payment receipt or payslip** and **EK-1**: if the company paid the intern **and** claims the **government contribution** for that pay, **one** of the receipt or payslip is uploaded together with **the same EK-1** used at the start of the internship."
+                      tr: "**Ödeme dekontu veya bordro** ve **EK-1**: şirket stajyere ödeme yaptıysa **ve** bu ücret için **devlet katkısı** talep ediyorsa, dekont veya bordrodan **biri** ile **staj koordinatörü {coordinatorName} tarafından imzalanmış EK-1** birlikte yüklenir; yalnızca şirketin imzaladığı nüsha yeterli değildir. Bu durumda teslim formu, şirketten alacağınız devlet katkısı bilgilerini (işletmenin vergi dairesine kayıtlı tam adı, vergi kimlik numarası, SGK işyeri sicil numarası, IBAN, çalışan personel sayısı) ayrı bir adımda ister; kamu kurumlarında ve yurt dışında yapılan stajlarda devlet katkısı uygulanmaz. Dekont veya bordroda öğrencinin ve şirketin bilgileri yer almalıdır."
+                      en: "**Payment receipt or payslip** and **EK-1**: if the company paid the intern **and** claims the **government contribution** for that pay, **one** of the receipt or payslip is uploaded together with **the EK-1 signed by the internship coordinator, {coordinatorName}**; a copy signed only by the company is not enough. In this case, the submission form asks in a separate step for the government contribution details you get from the company (the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN, number of employees); the government contribution does not apply to internships at public institutions or abroad. The receipt or payslip must show the student's and the company's details."
                     src: surec/index.md:208 · surec/index.en.md:212
                   - text:
                       tr: "**Cumartesi Yazısı**: cumartesi günleri çalışıldıysa, şirketin bu günlerde de çalışıldığını gösteren **imzalı veya kaşeli yazısı**."

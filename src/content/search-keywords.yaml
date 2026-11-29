@@ -26,9 +26,14 @@ groups:
   - [son teslim, teslim tarihi, deadline, son tarih]
   # REVIEW-05 Addition (H-01): one report and one submission per internship.
   - [ayrı rapor, iki staj, ikinci staj, birden fazla staj, aynı şirket, separate report, two internships, second internship, more than one internship, same company]
+  # Devlet katkısı (3308): the law number and the everyday "geri ödeme" find the pages on the Devlet Katkısı step.
+  - [devlet katkısı, geri ödeme, 3308, government contribution, state contribution, IBAN, vergi kimlik numarası, tax identification number]
 
 # Phrases removed before the groups above are matched, because they use a group's word in another sense
 # (REVIEW-05 B-18: the EK-1 latest sending day on a weekend is not weekend work). Search still finds their words.
 ignore:
   - hafta sonuna veya resmî tatile
   - falls on a weekend or a public holiday
+  # Devlet katkısı (3308): the company's SGK workplace number is not the Staj Sicil Formu (keeps the 'sicil' queries' top 3).
+  - SGK işyeri sicil
+  - geri ödeme

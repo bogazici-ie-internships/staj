@@ -18,7 +18,7 @@ export type Block =
   | { kind: "cards"; cards: { icon: string; title: { tr: string; en: string }; src: string; blocks: Block[] }[] }
   | { kind: "table"; src: string; lang?: "en"; head: { tr: string; en: string }[]; rows: { src: string; cells: { tr: string; en: string }[] }[] }
   | { kind: "qa"; items: { anchor: { tr: string; en: string }; q: { tr: string; en: string }; src: string; blocks: Block[] }[] }
-  | { kind: "doctable"; src: string; head: Record<"name" | "purpose" | "when" | "signer" | "format" | "download", { tr: string; en: string }>; groups: { anchor: { tr: string; en: string }; title: { tr: string; en: string }; src: string; rows: { doc: string; name: { tr: string; en: string }; purpose: { tr: string; en: string }; signer?: { tr: string; en: string }; signerSrc?: string; src: string }[] }[] }
+  | { kind: "doctable"; src: string; head: Record<"name" | "purpose" | "when" | "signer" | "format" | "download", { tr: string; en: string }>; groups: { anchor: { tr: string; en: string }; title: { tr: string; en: string }; when?: false; src: string; rows: { doc: string; name: { tr: string; en: string }; purpose: { tr: string; en: string }; signer?: { tr: string; en: string }; signerSrc?: string; src: string }[] }[] }
   | { kind: "action"; label: { tr: string; en: string }; href: string; src: string }
   | { kind: "results"; src: string; scope: { tr: string; en: string }; open: { tr: string; en: string }; newTab: { tr: string; en: string };
       updated: { tr: string; en: string }; viewer: { tr: string; en: string }; empty: { tr: string; en: string } }
@@ -34,9 +34,10 @@ export const Block: z.ZodType<Block> = z.lazy(() => z.discriminatedUnion("kind",
   z.object({ kind: z.literal("table"), src: Src, lang: z.literal("en").optional(), head: z.array(L), rows: z.array(z.object({ src: Src, cells: z.array(L) }).strict()) }).strict(),
   z.object({ kind: z.literal("qa"), items: z.array(z.object({ anchor: Anchor, q: L, src: Src, blocks: z.array(Block) }).strict()).min(1) }).strict(),
   /** Formlar's document table (UPDATE-06): one row per file; format and size are read from public/belgeler at build.
+   *  `when: false` on a group whose title is not a time (phones repeat the title as "Ne zaman").
    *  `signer` is filled only where the live text or the maintainer says who signs (`signerSrc` cites which); otherwise "—". */
   z.object({ kind: z.literal("doctable"), src: Src,
-    head: z.object({ name: L, purpose: L, when: L, signer: L, format: L, download: L }).strict(), groups: z.array(z.object({ anchor: Anchor, title: L, src: Src,
+    head: z.object({ name: L, purpose: L, when: L, signer: L, format: L, download: L }).strict(), groups: z.array(z.object({ anchor: Anchor, title: L, when: z.literal(false).optional(), src: Src,
     rows: z.array(z.object({ doc: z.string().regex(/^[\w.-]+\.(pdf|docx)$/), name: L, purpose: L, signer: L.optional(),
       signerSrc: z.string().regex(/^([\w/.-]+\.md:\d+( · [\w/.-]+\.md:\d+)*|maintainer: .+)$/).optional(), src: Src }).strict()).min(1) }).strict()).min(1) }).strict(),
   /** A button-styled link; href is "link:<settings.yml baglantilar key>" or a page:/doc: target. */

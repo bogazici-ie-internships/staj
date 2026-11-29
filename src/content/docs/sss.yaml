@@ -40,8 +40,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: "Stajlar **ders almadığınız** dönemlerde (yaz veya dönem arası tatilinde) yapılır. Belirleyici olan takvim dönemi değil, **o dönemde ders alıp almadığınızdır**: staj, ders aldığınız bir dönemle (Güz, Bahar veya Yaz Okulu) **çakışamaz**. Ders almıyorsanız (dersleriniz tamamlandıysa veya değişim programındaysanız) o dönemde de staj yapabilirsiniz; bu durumda teslim için **özel bir tarih** geçerlidir (aşağıdaki sorulara ve [Kurallar](page:kurallar) sayfasına bakınız)."
-                  en: "Internships take place in periods when you are **not taking courses** (summer or semester breaks). What matters is not the name of the term but **whether you take courses in it**: an internship **cannot overlap** with a term in which you take courses (Fall, Spring or Summer School). If you are not taking courses (because you have completed them or are on an exchange programme), you may do an internship in that term as well; a **special submission deadline** then applies (see the questions below and the [Rules](page:kurallar) page)."
+                  tr: "Stajlar **ders almadığınız** dönemlerde (yaz veya dönem arası tatilinde) yapılır. Belirleyici olan takvim dönemi değil, **o dönemde ders alıp almadığınızdır**: staj, ders aldığınız bir dönemle (Güz, Bahar veya Yaz Okulu) **çakışamaz**. Ders almıyorsanız (dersleriniz tamamlandıysa veya değişim programındaysanız) o dönemde de staj yapabilirsiniz; bu durumda teslim için **özel bir tarih** geçerlidir (aşağıdaki sorulara ve [Kurallar](page:kurallar) sayfasına bakınız). **2026-2027 yılına özel olarak** kış stajınızı, ders alıyor olsanız da Bahar döneminin ilk haftasında (18–22 Ocak 2027) tamamlayabilirsiniz; son gün **22 Ocak 2027**'dir."
+                  en: "Internships take place in periods when you are **not taking courses** (summer or semester breaks). What matters is not the name of the term but **whether you take courses in it**: an internship **cannot overlap** with a term in which you take courses (Fall, Spring or Summer School). If you are not taking courses (because you have completed them or are on an exchange programme), you may do an internship in that term as well; a **special submission deadline** then applies (see the questions below and the [Rules](page:kurallar) page). **For 2026–2027 only**, you may complete your winter internship in the first week of the Spring semester (January 18–22, 2027) even if you are taking courses; the last day is **January 22, 2027**."
                 src: sss.md:25 · sss.en.md:26
           - anchor: { tr: yariyil, en: which-semester }
             q: { tr: Stajıma kaçıncı yarıyıldan sonra başlayabilirim?, en: After which semester may I begin an internship? }
@@ -278,8 +278,8 @@ sections:
                       en: "**Internship timetable** and **Student Internship Survey:** the **student** completes them."
                     src: sss.md:151 · sss.en.md:162
                   - text:
-                      tr: "**Cumartesi Yazısı, ödeme dekontu veya bordro (ve EK-1):** **şirket** verir (imzalı veya kaşeli); EK-1, staj başındaki aynı formun kopyasıdır."
-                      en: "**Saturday Work Letter, payment receipt or payslip (and EK-1):** issued by the **company** (signed or stamped); the EK-1 is a copy of the same form used at the start of the internship."
+                      tr: "**Cumartesi Yazısı:** **şirket** verir (imzalı veya kaşeli). **Ödeme dekontu veya bordro:** şirketten veya bankanızdan alınır; dekont veya bordroda öğrencinin ve şirketin bilgileri yer almalıdır. Devlet katkısında ayrıca **staj koordinatörü {coordinatorName} tarafından imzalanmış EK-1** yüklenir; yalnızca şirketin imzaladığı nüsha yeterli değildir."
+                      en: "**Saturday Work Letter:** issued by the **company** (signed or stamped). **Payment receipt or payslip:** from the company or your bank; the receipt or payslip must show the student's and the company's details. For the government contribution, **the EK-1 signed by the internship coordinator, {coordinatorName}**, is also uploaded; a copy signed only by the company is not enough."
                     src: sss.md:152 · sss.en.md:164
           - anchor: { tr: zorunluluk-belgesi, en: compulsory-internship-letter }
             q: { tr: Staj Zorunluluk Belgesini nereden alabilirim?, en: Where can I obtain the Compulsory Internship Letter? }
@@ -446,8 +446,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: Sonuçlar doğrudan bu sitede yayımlanmaz; erişim bilgisi [Sonuçlar](page:sonuclar) sayfasındadır.
-                  en: Results are not published directly on this site; access information is given on the [Results](page:sonuclar) page.
+                  tr: Sonuç listesi [Sonuçlar](page:sonuclar) sayfasında PDF olarak yayımlanır.
+                  en: The results list is published as a PDF on the [Results](page:sonuclar) page.
                 src: sss.md:248 · sss.en.md:271
           - anchor: { tr: sonuc-zamani, en: when-results }
             q: { tr: Sonuçlar ne zaman açıklanır?, en: When are results announced? }
@@ -455,6 +455,6 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: Sabit bir takvim yoktur; sonuçlar **periyodik olarak** ilan edilir. Mezuniyet gibi acil bir durumunuz varsa durumu **staj asistanlarına yazılı olarak** bildiriniz.
-                  en: There is no fixed schedule; results are announced **periodically**. If you have an urgent situation such as graduation, inform the **internship assistants in writing**.
+                  tr: "Kesin bir tarih yoktur; sonuçlar son teslim tarihinden sonra **ortalama {resultsDays} gün içinde** ilan edilir. Mezuniyet gibi acil bir durumunuz varsa durumu **staj asistanlarına yazılı olarak** bildiriniz."
+                  en: "There is no fixed date; results are announced **on average within {resultsDays} days** after the deadline. If you have an urgent situation such as graduation, inform the **internship assistants in writing**."
                 src: sss.md:251 · sss.en.md:275

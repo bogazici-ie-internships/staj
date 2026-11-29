@@ -3,12 +3,23 @@
 // sent anywhere; the record is deleted on a successful submission or when the student chooses
 // "Vazgeç", and ignored (and deleted) when it belongs to another campaign or is older than 24 hours (D-100).
 // The submission payload and the portal contract are unchanged.
-import type { DocKey } from "./contract";
+// Devlet katkısı (3308): the Devlet Katkısı step's fields (as typed) are kept too while the situation is ticked,
+// for the same 24 hours, like the EK-1 and the payment receipt in the same draft. Older drafts have no `refund`;
+// restoreRefund() fills the gaps with empty fields.
+import { EMPTY_REFUND, type DocKey, type RefundInput } from "./contract";
 
 export interface Draft {
   campaignId: string; savedAt: number;
   name: string; sid: string; email: string; flags: { saturday: boolean; reimbursement: boolean };
   files: Partial<Record<DocKey, File>>;
+  refund?: RefundInput;
+}
+/** The draft's refund fields as form strings: anything missing or not a string becomes empty. The nationality is
+ * "ykn" only when the draft says so; any other value, or none (a draft from before the choice), is "tc". */
+export function restoreRefund(r: unknown): RefundInput {
+  const src = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+  const out = Object.fromEntries(Object.keys(EMPTY_REFUND).map((k) => [k, typeof src[k] === "string" ? src[k] : ""])) as unknown as RefundInput;
+  return { ...out, idType: src.idType === "ykn" ? "ykn" : "tc" };
 }
 const DB = "staj-teslim", STORE = "draft", KEY = "current", MAX_AGE = 24 * 3_600_000;
 

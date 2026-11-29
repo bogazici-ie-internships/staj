@@ -69,14 +69,20 @@ test("B-06: Kurallar has no per-section 'Kaynak: Internship Handbook' line; the 
   expect(text(TR.kurallar)).toContain("Internship Handbook esas alınarak özetlenmiştir");
 });
 
-test("B-07: results are announced periodically; nothing says 'at regular intervals' or that results are published on the site", async ({ page }) => {
+test("B-07: results come on average within settings › sonuclar.ilan_gun days of the deadline; nothing says 'at regular intervals'", async ({ page }) => {
   expect(text(TR.home)).not.toContain("düzenli aralıklarla");
   expect(text(EN.home)).not.toContain("regular intervals");
   expect(text(TR.home)).toContain("Sonuçlar için duyuruları ve Sonuçlar sayfasını takip ediniz");
-  // D-182 (maintainer): the board's results row and its detail sentence are gone; "periodically" stays in the phase list.
-  expect(text(TR.home)).toContain("sonuçlar periyodik olarak ilan edilir");
+  // D-182 (maintainer): the board's results row and its detail sentence are gone. The phase list and the receipt say
+  // when (maintainer, 2026-11-28): on average within sonuclar.ilan_gun days of the deadline, the number from settings.yml.
+  const days = String(SETTINGS.sonuclar.ilan_gun);
+  expect(text(TR.home)).toContain(`sonuçlar son teslim tarihinden sonra ortalama ${days} gün içinde ilan edilir`);
+  expect(text(EN.home)).toContain(`results are announced on average within ${days} days after the deadline`);
+  for (const t of [text(TR.home), text(EN.home)]) expect(t).not.toMatch(/periyodik|periodically|\{resultsDays\}/);
   await open(page, "teslim/?preview=done");
-  await expect(page.locator(".suf-step, .suf-receipt").first()).toContainText("Değerlendirme sonuçları periyodik olarak ilan edilir");
+  await expect(page.locator(".suf-step, .suf-receipt").first()).toContainText(`Değerlendirme sonuçları son teslim tarihinden sonra ortalama ${days} gün içinde ilan edilir`);
+  await open(page, "en/teslim/?preview=done");
+  await expect(page.locator(".suf-step, .suf-receipt").first()).toContainText(`Evaluation results are announced on average within ${days} days after the deadline`);
 });
 
 test("B-08: the upper limit is in workdays", () => {
@@ -93,9 +99,13 @@ test("B-09: the government-contribution card asks for a completely filled-in EK-
 });
 
 test("B-10: Home 'Stajdan Sonra' lists the conditional documents and the deadline", () => {
-  // Lower case since REVIEW-06 N-04.
-  expect(text(TR.home)).toContain("ve varsa Cumartesi Yazısı ile ödeme dekontu veya bordro ve EK-1 'i son teslim tarihine kadar");
-  expect(text(EN.home)).toContain("if applicable, the Saturday Work Letter and the payment receipt or payslip with the EK-1 online by the deadline");
+  // Lower case since REVIEW-06 N-04. The EK-1 is the copy signed by the internship coordinator (name from settings.yml).
+  const coordinator = SETTINGS.iletisim.staj_sorumlusu.ad as string;
+  // Only with the government contribution: the payment document and the coordinator-signed EK-1 (maintainer, 2026-11-28).
+  expect(text(TR.home)).toContain("ve varsa Cumartesi Yazısı 'nı son teslim tarihine kadar online olarak yükleyiniz.");
+  expect(text(TR.home)).toContain(`Şirket devlet katkısı talep ediyorsa ödeme dekontu veya bordro ile staj koordinatörü ${coordinator} tarafından imzalanmış EK-1 'i de yükleyiniz.`);
+  expect(text(EN.home)).toContain("if applicable, the Saturday Work Letter online by the deadline.");
+  expect(text(EN.home)).toContain(`If the company claims the government contribution, also upload the payment receipt or payslip and the EK-1 signed by the internship coordinator, ${coordinator} .`);
 });
 
 test("B-12: the search index carries the deadline dates from settings.yml and no leftover placeholder or gap", () => {
