@@ -23,6 +23,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Aynı adımlar 4 makinede aynı anda çalışır; her makine tarayıcı testlerinin dörtte birini yapar.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,8 +96,9 @@ jobs:
       - name: Tarayıcı testleri
         run: |
           npx playwright install --with-deps chromium
-          npx playwright test
-      - uses: actions/upload-pages-artifact@v5
+          npx playwright test --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-pages-artifact@v5   # deploy dört makinenin de geçmesini bekler
+        if: matrix.shard == 1
         with:
           path: dist
 

@@ -12,7 +12,8 @@ publishing the results list. Day-to-day content edits only need QUICKSTART.md.
 ## 1. How publishing works
 
 Every push to `main` runs these steps via `.github/workflows/deploy.yml` (UPDATE-07). Pull requests to `main`
-run the same steps without publishing (`ci.yml`, with a dummy form key and no secrets):
+run the same steps without publishing (`ci.yml`, with a dummy form key and no secrets). Four machines run them at
+the same time and each takes a quarter of the browser tests; nothing is published unless all four pass:
 
 1. `validate_workflow_actions.py` — every action pinned to a Node 24 major the validator allows.
 2. Python 3.12 + `pip install -r requirements-ci.txt`; Node from `.nvmrc` + `npm ci`.
