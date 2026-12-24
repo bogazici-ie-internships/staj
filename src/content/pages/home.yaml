@@ -50,11 +50,9 @@ calendar:
     block: { tr: "Ders dönemi", en: "Academic term" }
     cond: { tr: "Yaz Okulu (koşullu)", en: "Summer School (conditional)" }
     mark: { tr: "Son teslim", en: "Deadline" }
-    late: { tr: "Geç teslim", en: "Late submission" }
   today: { tr: "Bugün", en: "Today" }
   deadlineChip: { tr: "Son teslim", en: "Deadline" }
-  # The late-submission window on the strip and in the list (maintainer request, D-184).
-  lateChip: { tr: "Geç teslim sonu", en: "Late window ends" }
+  # The late-submission window in the list (maintainer request, D-184).
   lateRow: { tr: "Geç teslim süresi", en: "Late-submission window" }
   lateVerdict: { tr: "Her geç gün için 1 iş günü düşülür", en: "1 workday deducted for each late day" }
   scrollHint: { tr: "Şeridi yana kaydırabilirsiniz; kesin tarihler aşağıdadır.", en: "You can scroll the strip sideways; the exact dates are listed below." }

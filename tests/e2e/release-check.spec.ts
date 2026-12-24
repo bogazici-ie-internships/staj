@@ -2,7 +2,7 @@
 // R-07 small files in KB (never "0,0 MB"), R-08 the late window names its own end instead of "the deadline".
 // R-01 (Home board notes) is in final-check.spec.ts' line-length test.
 import { expect, test } from "@playwright/test";
-import { longDate, longDateTime, shortDate, shortRange, trYmd } from "../../src/lib/dates";
+import { longDate, longDateTime, shortRange, trYmd } from "../../src/lib/dates";
 import { DAY, DEADLINE, GRACE_DAYS, HOUR, SETTINGS, flow, open, pdf } from "./helpers";
 
 // Dates derived from settings.yml, so the checks survive a term rollover.
@@ -102,10 +102,10 @@ test("the retired #kayit / #registration anchors land on the SSS section about f
   }
 });
 
-// D-184 (maintainer): the deadline and the late window are one note under the board; the calendar shows the late window.
-test("Home: one board note for the deadline and the late window; the calendar shows the late window (TR/EN)", async ({ page }) => {
-  for (const [rel, note, closes, row, legend] of [["", DEADLINE_ROW.baslik, `${longDateTime("tr", CLOSES)} tarihine kadar geç teslim kabul edilir`, "Geç teslim süresi", "Geç teslim"],
-    ["en/", DEADLINE_ROW.baslik_en, `until ${longDate("en", trYmd(CLOSES))}`, "Late-submission window", "Late submission"]] as const) {
+// D-184 (maintainer): the deadline and the late window are one note under the board; the calendar's list shows the late window, its strip the deadline only.
+test("Home: one board note for the deadline and the late window; the calendar lists the late window (TR/EN)", async ({ page }) => {
+  for (const [rel, note, closes, row] of [["", DEADLINE_ROW.baslik, `${longDateTime("tr", CLOSES)} tarihine kadar geç teslim kabul edilir`, "Geç teslim süresi"],
+    ["en/", DEADLINE_ROW.baslik_en, `until ${longDate("en", trYmd(CLOSES))}`, "Late-submission window"]] as const) {
     const lang = rel ? "en" : "tr";
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, rel);
@@ -115,9 +115,7 @@ test("Home: one board note for the deadline and the late window; the calendar sh
     await expect(notes.locator("dd").first()).toContainText(closes);
     await expect(notes.locator("dd").first()).toContainText(rel ? "zip file" : "zip dosyası");
     await expect(page.locator(".board__table").first()).toContainText(rel ? "End of late submission" : "Geç teslim süresinin sonu");   // the row stays
-    await expect(page.locator(".cal__late")).toHaveCount(1);
-    await expect(page.locator(".cal__late-chip")).toContainText(shortDate(lang, trYmd(CLOSES)));
-    await expect(page.locator(".cal__legend")).toContainText(legend);
+    await expect(page.locator(".cal__track .chip--signal")).toHaveCount(1);   // the deadline
     await expect(page.locator(".cal__row--late")).toContainText(row);
     await expect(page.locator(".cal__row--late .cal__date")).toContainText(shortRange(lang, trYmd(DEADLINE), trYmd(CLOSES)));
   }

@@ -87,8 +87,8 @@ const home = defineCollection({
       cta: L,
     }).strict(),
     calendar: z.object({
-      index: L, title: L, lead: L, aria: L, today: L, deadlineChip: L, lateChip: L, lateRow: L, lateVerdict: L, scrollHint: L,
-      legend: z.object({ ok: L, block: L, cond: L, mark: L, late: L }).strict(),
+      index: L, title: L, lead: L, aria: L, today: L, deadlineChip: L, lateRow: L, lateVerdict: L, scrollHint: L,
+      legend: z.object({ ok: L, block: L, cond: L, mark: L }).strict(),
       verdict: z.object({ kapali: L, kosullu: L, teslim: L }).strict(),
     }).strict(),
     process: z.object({

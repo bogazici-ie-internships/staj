@@ -3,12 +3,11 @@
 // the deadline (with time) to Teslim; measured contrast stays ≥ 4.5:1.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import YAML from "yaml";
 import { AY_KISA_EN, dayIndex, dotRange, fromDayIndex, longDate, longDateTime, parseTrDate, trYmd, yearRange } from "../../src/lib/dates";
 import { ui } from "../../src/i18n/ui";
-import { DAY, DEADLINE, GRACE_DAYS, HOUR, ROOT, SETTINGS, open } from "./helpers";
+import { DAY, DEADLINE, HOUR, ROOT, SETTINGS, open } from "./helpers";
 
 // Dates the page prints, derived from settings.yml (the term rolls over; the tests do not change with it).
 const DEADLINE_DAY = trYmd(DEADLINE);
@@ -150,32 +149,27 @@ function stripBoxes() {
   return {
     inner: R(document.querySelector(".cal__inner"))!,
     view: { l: sb.left + sc.clientLeft, r: sb.left + sc.clientLeft + sc.clientWidth },
-    mark: R(document.querySelector(".cal__mark-chip")), late: R(document.querySelector(".cal__late-chip")),
+    mark: R(document.querySelector(".cal__mark-chip")),
     today: R(document.querySelector("[data-today]:not([hidden]) .chip")),
     labels: [...document.querySelectorAll(".cal__seg-label")].map((s) => ({ text: s.textContent, ...R(s)! })),
-    /** The Bugün chip pinned to an edge when today is not on the strip, and the strip's year label. */
-    out: R(document.querySelector("[data-today-out]:not([hidden]) .chip")),
-    year: R(document.querySelector(".cal__year")),
   };
 }
 
-test("takvim şeridi: geç teslim ve son teslim etiketleri dönem adlarının, birbirinin ve Bugün'ün üstüne binmez (TR/EN, 1440–320 px)", async ({ page }) => {
+test("takvim şeridi: son teslim etiketi dönem adlarının ve Bugün'ün üstüne binmez (TR/EN, 1440–320 px)", async ({ page }) => {
   for (const rel of ["", "en/"]) for (const w of STRIP_WIDTHS) {
     const where = `/${rel} ${w}px`;
     await page.setViewportSize({ width: w, height: 900 });
     await open(page, rel);   // the suite's clock: the form is open, 3 days before the deadline
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator(".cal__late-chip")).toHaveCount(GRACE_DAYS > 0 ? 1 : 0);
     const s = await page.evaluate(stripBoxes);
     expect(s.labels.length, `${where}: dönem adları`).toBeGreaterThan(0);
     expect(s.today, `${where}: Bugün işareti`).not.toBeNull();
-    for (const [name, box] of [["son teslim", s.mark], ["geç teslim", s.late]] as const) {
+    for (const [name, box] of [["son teslim", s.mark]] as const) {
       if (!box) continue;
       for (const l of s.labels) expect(overlaps(box, l), `${where}: ${name} etiketi "${l.text}" üstünde`).toBe(false);
       expect(overlaps(box, s.today!), `${where}: ${name} etiketi Bugün etiketinin üstünde`).toBe(false);
       expect(box.l >= s.inner.l && box.r <= s.inner.r, `${where}: ${name} etiketi şeridin içinde`).toBe(true);
     }
-    if (s.mark && s.late) expect(overlaps(s.mark, s.late), `${where}: son teslim ve geç teslim etiketleri çakışıyor`).toBe(false);
   }
 });
 
@@ -199,10 +193,9 @@ for (const rel of ["", "en/"]) {
   });
 }
 
-test("takvim şeridi: Bugün çizgisi son teslim ve geç teslim etiketlerinin altından geçer (TR/EN)", async ({ page }) => {
-  // Ten days after the deadline the dashed line crosses the deadline chip; ten days after the late window, the late chip.
+test("takvim şeridi: Bugün çizgisi son teslim etiketinin altından geçer (TR/EN)", async ({ page }) => {
+  // Ten days after the deadline the dashed line crosses the deadline chip.
   const cases: [string, number][] = [[".cal__mark-chip", DEADLINE + 10 * DAY]];
-  if (GRACE_DAYS > 0) cases.push([".cal__late-chip", DEADLINE + (GRACE_DAYS + 10) * DAY]);
   for (const rel of ["", "en/"]) for (const w of [1440, 390]) for (const [sel, at] of cases) {
     const where = `/${rel} ${w}px ${sel}`;
     await page.setViewportSize({ width: w, height: 900 });
@@ -220,80 +213,29 @@ test("takvim şeridi: Bugün çizgisi son teslim ve geç teslim etiketlerinin al
   }
 });
 
-// Before the strip's first day (December, when the winter internship window opens before a calendar-year strip) and
-// after its last, today is not on the strip. A Bugün chip pinned to the near edge, its caret pointing out of the
-// strip, still says where we are; screen readers get the date and the strip's first (or last) day.
+// Before the strip's first day (December, for a calendar-year strip) and after its last, today is not on the strip:
+// no Bugün mark at all. The mark appears and goes with Türkiye midnight.
 const HOME_CAL = YAML.parse(readFileSync(join(ROOT, "src/content/pages/home.yaml"), "utf8")).calendar;
-for (const rel of ["", "en/"]) {
-  test(`takvim şeridi: bugün şeridin dışındaysa Bugün etiketi yakın kenarda, yön okuyla; taşmaz, çakışmaz (/${rel})`, async ({ page }) => {
-    const lang = rel ? "en" : "tr";
-    const today = HOME_CAL.today[lang] as string;
-    // The day before the strip, 20 December and 27 November (for a strip from 1 January), and ten days after the strip.
-    for (const [n, side] of [[-1, "start"], [-12, "start"], [-35, "start"], [STRIP_DAYS + 10, "end"]] as const) for (const w of STRIP_WIDTHS) {
-      const at = stripNoon(n);
-      const where = `/${rel} ${w}px, ${longDate(lang, trYmd(at))}`;
-      await page.setViewportSize({ width: w, height: 900 });
-      await open(page, rel, { at });
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator("[data-today]"), `${where}: şeritte Bugün çizgisi yok`).toBeHidden();
-      const out = page.locator("[data-today-out]");
-      await expect(out, `${where}: kenarda Bugün etiketi`).toBeVisible();
-      await expect(out).toHaveAttribute("data-side", side);
-      const chip = out.locator(".chip");
-      await expect(chip, `${where}: yön oku şeridin dışını gösterir`).toHaveText(side === "start" ? `‹ ${today}` : `${today} ›`, { useInnerText: true });
-      await expect(chip).toHaveAttribute("aria-hidden", "true");
-      // Screen readers: the mark is an image whose text gives today's date and the strip's first (or last) day.
-      const edge = longDate(lang, side === "start" ? STRIP_START : STRIP_END);
-      await expect(out).toHaveAttribute("role", "img");
-      await expect(out).not.toHaveAttribute("aria-hidden");
-      await expect(page.getByRole("img", { name: side === "start" ? ui[lang].cal.beforeStart(longDate(lang, trYmd(at)), edge) : ui[lang].cal.afterEnd(longDate(lang, trYmd(at)), edge), exact: true }),
-        `${where}: ekran okuyucu metni`).toHaveCount(1);
-      const s = await page.evaluate(stripBoxes);
-      const o = s.out!;
-      expect(o, `${where}: kenardaki Bugün etiketi ölçülebilir`).not.toBeNull();
-      expect(o.l, `${where}: etiket şeridin solundan taşıyor`).toBeGreaterThanOrEqual(s.inner.l);
-      expect(o.r, `${where}: etiket şeridin sağından taşıyor`).toBeLessThanOrEqual(s.inner.r);
-      expect(o.b, `${where}: etiket şeridin altından taşıyor`).toBeLessThanOrEqual(s.inner.b);
-      // Phones: the chip is in the scroll box's visible part (the strip opens at its end after the last day).
-      expect(o.l, `${where}: etiket görünür alanın solunda`).toBeGreaterThanOrEqual(s.view.l);
-      expect(o.r, `${where}: etiket görünür alanın sağında`).toBeLessThanOrEqual(s.view.r);
-      if (side === "start") expect(o.l - s.inner.l, `${where}: etiket sol kenarda`).toBeLessThanOrEqual(12);
-      else expect(s.inner.r - o.r, `${where}: etiket sağ kenarda`).toBeLessThanOrEqual(12);
-      for (const [name, box] of [["yıl", s.year], ["son teslim", s.mark], ["geç teslim", s.late]] as const) {
-        if (box) expect(overlaps(o, box), `${where}: kenardaki Bugün etiketi ${name} etiketinin üstünde`).toBe(false);
-      }
-      for (const l of s.labels) expect(overlaps(o, l), `${where}: kenardaki Bugün etiketi "${l.text}" üstünde`).toBe(false);
-      if (w === 390) {
-        // The page-wide axe run (a11y.spec.ts) uses a clock inside the strip; this mark is checked here.
-        const r = await new AxeBuilder({ page }).include(".cal").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-        expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((x) => x.target.join(" ")).join(" | ")}`), `${where}: axe`).toEqual([]);
-      }
-    }
+for (const [rel, lang] of [["", "tr"], ["en/", "en"]] as const) {
+  test(`takvim şeridi: bugün şeridin dışındaysa Bugün yazısı yok; gece yarısı gelir ve gider (/${rel})`, async ({ page }) => {
+    const marker = page.locator("[data-today]"), text = page.locator(".cal__track").getByText(HOME_CAL.today[lang]);
+    // clock.ts ticks on visibilitychange; midnight is Türkiye time (stripNoon is 12:00 TSİ).
+    const tick = async (at: number) => {
+      await page.clock.setSystemTime(new Date(at));
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    };
+    await open(page, rel, { at: stripNoon(0) - 12 * HOUR - 60e3 });   // 23:59 on the day before the strip
+    await expect(marker).toBeHidden();
+    await expect(text.filter({ visible: true })).toHaveCount(0);
+    await tick(stripNoon(0) - 12 * HOUR);   // 00:00 on the strip's first day
+    await expect(marker).toBeVisible();
+    await tick(stripNoon(STRIP_DAYS - 1) + 12 * HOUR - 60e3);   // 23:59 on its last day
+    await expect(marker).toBeVisible();
+    await tick(stripNoon(STRIP_DAYS - 1) + 12 * HOUR);   // 00:00 on the day after
+    await expect(marker).toBeHidden();
+    await expect(text.filter({ visible: true })).toHaveCount(0);
   });
 }
-
-test("takvim şeridi: ilk ve son gün şeritte; gün dönünce Bugün işareti kenara geçer ya da kenardan döner (TR)", async ({ page }) => {
-  const marker = page.locator("[data-today]"), out = page.locator("[data-today-out]");
-  // clock.ts ticks on visibilitychange; midnight is Türkiye time (stripNoon is 12:00 TSİ).
-  const tick = async (at: number) => {
-    await page.clock.setSystemTime(new Date(at));
-    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  };
-  await open(page, "", { at: stripNoon(0) - 12 * HOUR - 60e3 });   // 23:59 on the day before the strip
-  await expect(out).toBeVisible();
-  await expect(out).toHaveAttribute("data-side", "start");
-  await expect(marker).toBeHidden();
-  await tick(stripNoon(0) - 12 * HOUR);   // 00:00 on the strip's first day
-  await expect(out).toBeHidden();
-  await expect(marker).toBeVisible();
-  await tick(stripNoon(STRIP_DAYS - 1) + 12 * HOUR - 60e3);   // 23:59 on its last day
-  await expect(out).toBeHidden();
-  await expect(marker).toBeVisible();
-  await tick(stripNoon(STRIP_DAYS - 1) + 12 * HOUR);   // 00:00 on the day after
-  await expect(out).toBeVisible();
-  await expect(out).toHaveAttribute("data-side", "end");
-  await expect(marker).toBeHidden();
-});
 
 // A closed term whose takvim row says tahmini: true is an estimate (settings.yml, today Fall 2027). Its block gets a
 // dashed inner outline, the note as its tooltip and a legend entry; confirmed terms are unchanged, also with a note (Yaz

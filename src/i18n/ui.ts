@@ -6,9 +6,8 @@ import type { Lang } from "../lib/dates";
 
 export interface Ui {
   strip: { open: string; late: string; closed: string; unlocked: string; deadline: string; deadlineShort: string; closes: string; zone: string };
-  /** The calendar strip (CalendarStrip.astro, clock.ts): what a screen reader hears when today lies before the strip's
-   *  first day or after its last (both dates in words), and the legend entry of a term whose dates are an estimate. */
-  cal: { beforeStart: (today: string, start: string) => string; afterEnd: (today: string, end: string) => string; estimated: string };
+  /** The calendar strip (CalendarStrip.astro): the legend entry of a term whose dates are an estimate. */
+  cal: { estimated: string };
   flow: {
     checking: string; gateMismatch: string; gateUnreachable: string; unavailable: string; retryCheck: string;
     closedTitle: string; closedBody: string;
@@ -57,8 +56,6 @@ export const ui = {
   tr: {
     strip: { open: "Teslim açık", late: "Geç teslim açık", closed: "Teslim kapandı", unlocked: "Son teslim tarihi duyurulacaktır", deadline: "Son teslim", deadlineShort: "Son:", closes: "Kapanış", zone: "TSİ" },
     cal: {
-      beforeStart: (today, start) => `Bugün (${today}) takvimin başladığı ${start} tarihinden önce.`,
-      afterEnd: (today, end) => `Bugün (${today}) takvimin bittiği ${end} tarihinden sonra.`,
       estimated: "Ders dönemi (tahmini)",
     },
     flow: {
@@ -149,8 +146,6 @@ export const ui = {
   en: {
     strip: { open: "Submission open", late: "Late submission open", closed: "Submission closed", unlocked: "Deadline to be announced", deadline: "Deadline", deadlineShort: "Due:", closes: "Closes", zone: "GMT+3" },
     cal: {
-      beforeStart: (today, start) => `Today (${today}) is before the calendar starts on ${start}.`,
-      afterEnd: (today, end) => `Today (${today}) is after the calendar ends on ${end}.`,
       estimated: "Academic term (estimated)",
     },
     flow: {

@@ -1,9 +1,8 @@
 ---
 // DESIGN.md §3.3 — 12 month columns, terms as primary fills, Yaz Okulu as a
-// teal hatch, Teslim as a signal line + chip, Bugün as a dashed ink line
-// (before the strip's first day or after its last: a Bugün chip at that edge).
-// The strip is a scroll region with a visually hidden summary (its marks are aria-hidden,
-// apart from the edge Bugün chip); the list below it is the accessible truth.
+// teal hatch, Teslim as a signal line + chip, Bugün as a dashed ink line (hidden while today is not on the strip).
+// The strip is a scroll region with a visually hidden summary (its marks are aria-hidden);
+// the list below it is the accessible truth.
 // Geometry: src/lib/calendar.ts (= main.py, golden-tested).
 import { site, stripYearLabel } from "../../lib/settings";
 import { AY_KISA_EN, AY_KISA_TR, dayIndex, longRange, shortDate, shortDateYear, shortRange, trYmd, type Lang } from "../../lib/dates";
@@ -34,18 +33,13 @@ const listRows = S.liste.map((x) => {
   const date = term?.start && term?.end ? shortRange(lang, term.start, term.end) : x.tur === "teslim" ? `${shortDateYear(lang, site.lock!.date)} · ${site.lock!.time}` : x.aralik;
   return { ...x, date, verdict: t(text.verdict[x.tur], lang) };
 });
-// The late-submission window (D-184): drawn here from settings.yml, beside the golden-tested geometry (which stays
-// main.py's). It runs from the deadline to the end of the late window; a list row follows the deadline row.
+// The late-submission window (D-184): a list row after the deadline row. The strip shows the deadline only.
 const late = (() => {
   if (!site.lock || site.closesMs == null || !(site.graceDays > 0)) return null;
-  const start = site.lock.date, end = trYmd(site.closesMs);
-  const total = dayIndex(site.stripEnd) - dayIndex(site.stripStart) + 1;
-  const pct = (d: number) => Math.max(0, Math.min(100, (d / total) * 100));
-  const left = pct(dayIndex(start) - dayIndex(site.stripStart)), right = pct(dayIndex(end) - dayIndex(site.stripStart) + 1);
-  return { left: Math.round(left * 100) / 100, width: Math.round((right - left) * 100) / 100, end,
-    row: { ad: t(text.lateRow, lang), tur: "late", date: `${shortRange(lang, start, end)} · ${site.lock.time}`, verdict: t(text.lateVerdict, lang), aralik: shortRange(lang, start, end), notu: "" } };
+  const range = shortRange(lang, site.lock.date, trYmd(site.closesMs));
+  return { ad: t(text.lateRow, lang), tur: "late", date: `${range} · ${site.lock.time}`, verdict: t(text.lateVerdict, lang), aralik: range, notu: "" };
 })();
-if (late) { const i = listRows.findIndex((r) => r.tur === "teslim"); listRows.splice(i < 0 ? listRows.length : i + 1, 0, late.row as any); }
+if (late) { const i = listRows.findIndex((r) => r.tur === "teslim"); listRows.splice(i < 0 ? listRows.length : i + 1, 0, late as any); }
 // Screen-reader summary of the strip, in the same words as the visible list (UPDATE-03): a row's note, else its verdict.
 // The year is visible at the strip's top-left too ("2027", or "2026–2027" across a new year).
 const year = stripYearLabel();
@@ -81,12 +75,6 @@ const anyEst = segs.some((b) => b.est);
             </span>
           </>
         ))}
-        {late && (
-          <>
-            <span class="cal__late" style={`left:${late.left}%;width:${late.width}%`} aria-hidden="true"></span>
-            <span class="cal__late-chip chip chip--signal" style={`left:${late.left + late.width}%`} aria-hidden="true">{t(text.lateChip, lang)} {shortDate(lang, late.end)}</span>
-          </>
-        )}
         {S.isaretler.map((m) => (
           <>
             <span class="cal__mark" style={`left:${m.sol}%`} aria-hidden="true"></span>
@@ -94,11 +82,6 @@ const anyEst = segs.some((b) => b.est);
           </>
         ))}
         <span class="cal__today" data-today hidden aria-hidden="true"><span class="chip chip--ink">{t(text.today, lang)}</span></span>
-        {/* Today off the strip: the chip at that edge, its caret pointing out. clock.ts sets data-side and the text
-            alternative (today's date and the strip's first or last day), so this one mark is not aria-hidden. */}
-        <span class="cal__today-out" data-today-out role="img" hidden>
-          <span class="chip chip--ink" aria-hidden="true"><span class="cal__caret cal__caret--start">‹</span>{t(text.today, lang)}<span class="cal__caret cal__caret--end">›</span></span>
-        </span>
       </div>
     </div>
   </div>
@@ -108,7 +91,6 @@ const anyEst = segs.some((b) => b.est);
     {anyEst && <li><i class="sw sw--est"></i>{ui[lang].cal.estimated}</li>}
     <li><i class="sw sw--cond"></i>{t(text.legend.cond, lang)}</li>
     <li><i class="sw sw--mark"></i>{t(text.legend.mark, lang)}</li>
-    {late && <li><i class="sw sw--late"></i>{t(text.legend.late, lang)}</li>}
   </ul>
   <ol role="list" class="cal__list draw">
     {listRows.map((x) => (
@@ -143,22 +125,11 @@ const anyEst = segs.some((b) => b.est);
   .cal__mark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--signal); }
   /* The chips sit above the dashed Bugün line, so the line never runs through their text. */
   .cal__mark-chip { position: absolute; z-index: 1; top: 4px; margin-left: 8px; }
-  /* D-184: the late window — a signal hatch from the deadline line to the end of late submission. */
-  .cal__late { position: absolute; top: 20px; bottom: 20px; border: 2px solid var(--signal);
-    background: repeating-linear-gradient(135deg, var(--signal) 0 3px, color-mix(in srgb, var(--surface) 78%, transparent) 3px 9px); }   /* readable over a term */
-  /* Stacked under the deadline chip (top: 4px, about 22 px tall): a term's name sits at its block's bottom-right and
-     the Bugün chip at the bottom, so a chip near the top meets neither, whatever the length of the late window. */
-  .cal__late-chip { position: absolute; z-index: 1; top: 32px; margin-left: 8px; }
   .cal__today { position: absolute; top: 0; bottom: 0; left: var(--x, 0); border-left: 2px dashed var(--ink); }
   .cal__today .chip { position: absolute; bottom: 4px; right: 6px; }
   /* Near the strip's start the chip goes right of its line, where the scroll box cannot cut it off (clock.ts sets it). */
   .cal__today[data-flip] .chip { right: auto; left: 6px; }
   .cal__today[hidden] { display: none; }
-  /* Today before the strip's first day / after its last: the Bugün chip at that edge, where the line's chip sits. */
-  .cal__today-out { position: absolute; bottom: 4px; left: 6px; }
-  .cal__today-out[data-side="end"] { left: auto; right: 6px; }
-  .cal__today-out[hidden] { display: none; }
-  .cal__today-out:not([data-side="end"]) .cal__caret--end, .cal__today-out[data-side="end"] .cal__caret--start { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     [data-today-ready] .cal__today { animation: today-in 320ms var(--ease) both; }
     @keyframes today-in { from { transform: translateY(6px); } }
@@ -171,7 +142,6 @@ const anyEst = segs.some((b) => b.est);
   .sw--est { background: var(--primary); outline: 1px dashed var(--on-primary); outline-offset: -4px; }
   .sw--cond { border: 2px solid var(--conditional); background: repeating-linear-gradient(135deg, var(--conditional) 0 2px, transparent 2px 6px); }
   .sw--mark { background: var(--signal); }
-  .sw--late { border: 2px solid var(--signal); background: repeating-linear-gradient(135deg, var(--signal) 0 2px, transparent 2px 6px); }
   .cal__list { }
   .cal__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
   /* Name · date · verdict on one line from 761 px; stacked below (auto-fit gave 2 + 1 at tablet widths, D-115). */
