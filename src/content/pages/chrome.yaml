@@ -31,6 +31,9 @@ pages:
   - { key: teslim, path: teslim/, title: { tr: Belge Teslimi, en: Document Submission }, short: { tr: Belgeleri gönder, en: Submit documents },
       description: { tr: "Staj raporu ve belgelerin online teslimi: son teslim tarihi ve saati, geç teslim kuralı, yükleme formu ve teslimde sorun yaşanması durumunda izlenecek yol.", en: "Online submission of the internship report and documents: the deadline and time, the late-submission rule, the upload form and what to do if the submission fails." } }
 ui:
+  stepWhen: { tr: "Ne zaman", en: "When" }          # Süreç timeline
+  stepWho: { tr: "Kime / nereden", en: "To / from" }
+  stepDetails: { tr: "Ayrıntılar", en: "Details" }
   skip: { tr: "İçeriğe geç", en: "Skip to content" }
   navLabel: { tr: "Ana menü", en: "Main menu" }
   menuOpen: { tr: "Menü", en: "Menu" }

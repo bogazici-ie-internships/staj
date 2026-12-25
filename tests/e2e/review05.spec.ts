@@ -36,13 +36,18 @@ test("B-02: Rapor 'Bir Bakışta' says report faults may cost accepted days", ()
   expect(text(EN.rapor)).toContain("may lead to a deduction from the accepted internship days");
 });
 
-test("B-03: the late-day definition is on Teslim, SSS, Kurallar and the Home board", async ({ page }) => {
-  for (const rel of [TR.sss, TR.kurallar, TR.home]) expect(text(rel), rel).toContain(LATE_DAY.tr);
-  for (const rel of [EN.sss, EN.kurallar, EN.home]) expect(text(rel), rel).toContain(LATE_DAY.en);
-  await open(page, "teslim/");
-  await expect(page.locator(".suf-deadline__rule")).toContainText(LATE_DAY.tr);
-  await open(page, "en/teslim/");
-  await expect(page.locator(".suf-deadline__rule")).toContainText(LATE_DAY.en);
+test("B-03: the full late rule is on Kurallar only; Teslim and SSS give the short form and link to it", async ({ page }) => {
+  for (const [P, lang, id, short] of [[TR, "tr", "gec-teslim", /[Bb]irkaç dakikalık gecikme de 1 gün sayılır/], [EN, "en", "late-submission", /even a few minutes late counts as 1 day/i]] as const) {
+    expect(text(P.kurallar)).toContain(LATE_DAY[lang]);
+    for (const rel of [P.sss, P.home]) expect(text(rel), rel).not.toContain(LATE_DAY[lang]);
+    expect(text(P.sss)).toMatch(short);
+    expect(html(P.sss)).toContain(`kurallar/#${id}"`);
+    await open(page, P.teslim);
+    await expect(page.locator(".suf-deadline__rule")).toContainText(short);
+    await page.locator(`.suf-deadline__rule a[href$="kurallar/#${id}"]`).waitFor();
+    await open(page, P.kurallar);
+    await expect(page.locator(`#${id}`)).toContainText(LATE_DAY[lang]);
+  }
 });
 
 test("B-04 + H-01: missing documents go by email with the reference; 'do not resubmit' is scoped to the same internship", async ({ page }) => {
@@ -153,10 +158,10 @@ test("B-17: footer sends EK-1 submissions to the coordinator and all other quest
   expect(text("en/")).toContain(`EK-1 submissions: the internship coordinator, ${i.staj_sorumlusu.ad} (${i.staj_sorumlusu.eposta}). Send all other questions to the internship assistants.`);
 });
 
-test("B-18: the EK-1 previous-workday rule is on Süreç (callout and rail) and SSS", () => {
+test("B-18: the EK-1 previous-workday rule is on Süreç (in the open part of the step and in its callout) and SSS", () => {
   const s = html(TR.surec);
-  expect(text(TR.surec).split(PREV_WORKDAY.tr).length - 1).toBeGreaterThanOrEqual(2); // callout + rail fact
-  expect(s).toContain("en geç gönderim günü hafta sonuna veya resmî tatile denk gelirse");
+  expect(text(TR.surec).split(PREV_WORKDAY.tr).length - 1).toBeGreaterThanOrEqual(2); // callout + the step's own points
+  expect(s).toContain("En geç gönderim günü hafta sonuna veya resmî tatile denk gelirse");
   expect(text(TR.sss)).toContain(PREV_WORKDAY.tr);
   expect(text(EN.surec)).toContain(PREV_WORKDAY.en);
   expect(text(EN.sss)).toContain(PREV_WORKDAY.en);

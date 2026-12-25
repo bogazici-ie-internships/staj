@@ -12,7 +12,7 @@ import { md } from "../../lib/inline-md";
 import { headingYear, settings, site } from "../../lib/settings";
 import { ui } from "../../i18n/ui";
 import { longDate, longDateTime, shortDate, trClock, trYmd, ymdKey, type Lang } from "../../lib/dates";
-import { pagePath } from "../../lib/paths";
+import { SITE_URL, pagePath } from "../../lib/paths";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const home = await copy("home");
@@ -51,6 +51,12 @@ const boardText = {
   cols: { date: t(H.cols.date, lang), event: t(H.cols.event, lang), status: t(H.cols.status, lang) },
   status: { open: t(H.status.open, lang), passed: t(H.status.passed, lang), late: t(H.status.late, lang), closed: t(H.status.closed, lang) },
 };
+// "Add to Google Calendar": a prefilled entry at the deadline itself; the student saves it in their own calendar.
+const gcal = site.deadlineMs == null ? null : (() => {
+  const at = new Date(site.deadlineMs).toISOString().replace(/[-:]|\.\d+/g, "");
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: t(H.event, lang).replace("{term}", site.term[lang]),
+    dates: `${at}/${at}`, ctz: "Europe/Istanbul", details: new URL(pagePath(lang, "teslim"), SITE_URL).href })}`;
+})();
 const [l1, l2] = t(home.hero.title, lang).split("|");
 ---
 <BaseLayout lang={lang} page="home">
@@ -70,6 +76,7 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
       <div class="hero__board">
         <Board client:paint deadlineMs={site.deadlineMs} graceDays={site.graceDays} rows={rows} text={boardText} deadlineLine={deadlineLine} notes={false} />
         <a class="btn btn--primary hero__cta" href={pagePath(lang, "teslim")} data-astro-reload>{t(H.cta, lang)}<Icon name="arrow-right" size={20} /></a>
+        {gcal && <a class="hero__gcal" href={gcal} target="_blank" rel="noopener"><Icon name="calendar-days" size={20} />{t(H.addToCalendar, lang)}<span class="visually-hidden"> ({t(H.newTab, lang)})</span></a>}
         {/* REVIEW-06 Note 3 (D-167): the row details follow the button (still shown, no disclosure), so the button is on
             the first screen at 1440 × 900. Phones show them under the hero (board-below), as before. */}
         <dl class="board__notes hero__notes">
@@ -111,7 +118,7 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
     </div>
   </section>
 
-  <!-- B10 phone action dock: slides up once the hero has scrolled away (script below); fixed, so it never shifts layout. -->
+  <!-- B10 phone action dock: up whenever the board's button is off screen (script below); fixed, so it never shifts layout. -->
   <div slot="end" class="dock" id="dock" data-deadline={site.deadlineMs ?? ""} data-grace={site.graceDays} data-lang={lang}
     data-late={t(H.status.late, lang)} data-closed={t(H.status.closed, lang)} inert>
     <p class="dock__left mono" id="dock-left"></p>
@@ -123,9 +130,9 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
   import { left, leftText, phaseAt } from "../../lib/phase";
   import type { Lang } from "../../lib/dates";
   const dock = document.getElementById("dock");
-  const hero = document.querySelector(".hero");
+  const cta = document.querySelector(".hero__cta");
   const out = document.getElementById("dock-left");
-  if (dock && hero && out) {
+  if (dock && cta && out) {
     const d = dock.dataset;
     const deadline = d.deadline ? Number(d.deadline) : null;
     const lang = d.lang as Lang;
@@ -138,7 +145,8 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
     };
     tick(); setInterval(tick, 30_000);
     const show = (on: boolean) => { dock.classList.toggle("is-on", on); dock.inert = !on; };
-    new IntersectionObserver(([e]) => show(!e.isIntersecting && e.boundingClientRect.top < 0)).observe(hero);
+    // Phones: exactly one "Belgeleri gönder" on screen. The dock is there whenever the board's own button is not.
+    new IntersectionObserver(([e]) => show(!e.isIntersecting)).observe(cta);
     // WCAG 2.4.11: a focused element must not end up under the dock.
     document.addEventListener("focusin", (ev) => {
       if (!dock.classList.contains("is-on") || dock.contains(ev.target as Node)) return;
@@ -163,6 +171,9 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
   .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; }
   .hero__board { flex: 5 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
   .hero__cta { align-self: stretch; }
+  .hero__gcal { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
+  /* Nothing left to remind of once the deadline has passed (clock.ts sets the page's phase). */
+  :global(html:is([data-phase="late"], [data-phase="closed"])) .hero__gcal { display: none; }
   .sec { border-bottom: 1px solid var(--rule-strong); }
   .sec__in { padding-block: 56px 64px; display: grid; gap: 28px; }
   .sec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; }

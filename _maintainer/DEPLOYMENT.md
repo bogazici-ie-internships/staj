@@ -123,9 +123,10 @@ late-submission grace period. The window ends at: `teslim_kilit` +
    plus `etiket_en`. Don't push yet.
 
 2. **Update the `takvim:` block** for the new academic calendar, and shift
-   `serit_baslangic` / `serit_bitis` to the new year (currently a flat
-   calendar year: Jan 1 – Dec 31, 2027). The strip's visible year (in the
-   section heading and at the strip's top-left) comes from these two dates.
+   `serit_baslangic` / `serit_bitis` to the new year (currently 12 December
+   2026 – 10 December 2027: from the first day of the winter internship to the
+   last day of the Fall term). The strip's visible year (in the section heading
+   and at the strip's top-left) comes from these two dates.
 
    The bar's geometry and month labels are computed by `src/lib/calendar.ts` — not
    hand-tuned. Calendar rows outside this range don't show up at all.
@@ -147,9 +148,12 @@ late-submission grace period. The window ends at: `teslim_kilit` +
      the one change its header names). Re-record the local visual baselines
      (`npm run test:visual -- -u`).
 
-   The list only shows actual terms and deadlines; the "internship allowed"
-   windows in between don't open a row (they show as the bar's background
-   color).
+   The open internship periods ("Kış Stajı", "Yaz Stajı") are not typed anywhere:
+   `src/lib/calendar-windows.ts` derives them as the gaps between the `kapali` terms
+   inside the strip, and the current campaign's gap takes `donem.staj_baslangic` /
+   `staj_bitis`. A gap cut off by the strip's edge is left out unless it is the
+   campaign's, so choose the strip's range to show whole periods. The sentence above
+   the strip ("Şu an staj yapılabilir …") follows from the same dates.
 
 3. **Update the `CONFIG` block in `Code.gs`** with the same values (locally first; it is
    pasted into the editor in step 5). Whenever the local `Code.gs` changed beyond `CONFIG`

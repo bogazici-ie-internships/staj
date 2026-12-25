@@ -30,7 +30,7 @@ board:
     termEndsStatus: { tr: "Ertesi gün staj yapılabilir", en: "Internships possible from the next day" }   # FINAL-CHECK F-09
   details:   # shown under the board, always visible (REVIEW-01 Note 3; were popovers, B6)
     # One note for the deadline and the late window (maintainer request, D-184); the late-close row has no note of its own.
-    deadline: { tr: "{date}. Bu tarihten sonra {grace} gün süreyle, {closes} tarihine kadar geç teslim kabul edilir. Her geç gün için toplam staj süresinden 1 iş günü düşülür. Son teslimden sonra başlayan her 24 saat 1 geç gün sayılır; birkaç dakika geç kalan bir teslim de 1 gün geç sayılır. Geç teslim süresi bitince online teslim kapanır; sonrasında belgelerinizi zip dosyası olarak, durumunuzu açıklayan bir e-posta ile staj asistanlarına iletebilirsiniz.", en: "{date}. After this date, late submissions are accepted for {grace} days, until {closes}. Each late day deducts 1 workday from the total internship period. Every 24 hours that begin after the deadline count as 1 late day, so a submission even a few minutes late counts as 1 day late. When the late window ends, online submission closes; after that, you may send your documents as a zip file to the internship assistants, with an email explaining your circumstances." }
+    deadline: { tr: "{date}. Geç teslim {closes} tarihine kadar açıktır; her geç gün için 1 iş günü düşülür.", en: "{date}. Late submission stays open until {closes}; 1 workday is deducted for each late day." }
     termEnds: { tr: "{date}. Derslerin son günüdür; staj ertesi gün başlayabilir.", en: "{date}. Last day of classes; an internship may begin on the following day." }
   status:
     open: { tr: "Açık", en: "Open" }
@@ -38,6 +38,10 @@ board:
     late: { tr: "Geç teslim", en: "Late submission" }
     closed: { tr: "Kapandı", en: "Closed" }
   cta: { tr: "Belgeleri gönder", en: "Submit documents" }
+  # The Google Calendar link under the button; `event` is the title of the entry it opens.
+  addToCalendar: { tr: "Son teslimi Google Takvim'e ekle", en: "Add the deadline to Google Calendar" }
+  newTab: { tr: "yeni sekmede açılır", en: "opens in a new tab" }
+  event: { tr: "Staj belgeleri son teslim ({term})", en: "Internship documents due ({term})" }
 calendar:
   index: { tr: "02 — Takvim", en: "02 — Calendar" }
   title: { tr: "Staj Yapılabilecek Dönemler", en: "Permitted Internship Periods" }
@@ -45,21 +49,34 @@ calendar:
     tr: "Staj, ders dönemlerinin **dışında** yapılır. Yaz Okulunda ders almıyorsanız bu dönemde de staj yapabilirsiniz."
     en: "Internships take place **outside** the academic terms. If you are not taking courses at Summer School, you may also complete an internship during that period."
   aria: { tr: "Staj takvimi", en: "Internship calendar" }
-  legend:
-    ok: { tr: "Staj yapılabilir", en: "Internship permitted" }
-    block: { tr: "Ders dönemi", en: "Academic term" }
-    cond: { tr: "Yaz Okulu (koşullu)", en: "Summer School (conditional)" }
-    mark: { tr: "Son teslim", en: "Deadline" }
+  # The open periods come from settings.yml (src/lib/calendar-windows.ts); only their names live here.
+  windows:
+    winter: { tr: "Kış Stajı", en: "Winter Internship" }
+    summer: { tr: "Yaz Stajı", en: "Summer Internship" }
+  groups:
+    open: { tr: "Staj Yapılabilir", en: "Internship Permitted" }
+    closed: { tr: "Staj Yapılamaz", en: "Internship Not Permitted" }
+    deadline: { tr: "Belge Teslimi", en: "Document Submission" }
+  # Shown only while donem.staj_bitis falls inside the next term (2026-2027), so it goes away by itself.
+  intoTerm: { tr: "Yalnızca bu yıl, Bahar derslerinin ilk haftası da bu süreye dahildir.", en: "This year only, the first week of Spring classes is included." }
+  estimatedEnd: { tr: "Bitiş tarihi tahminidir.", en: "The end date is an estimate." }
+  # One sentence above the strip for today ({until}, {next}: dates from settings.yml).
+  now:
+    campaign: { tr: "Şu an staj yapılabilir. Stajınızı {until} tarihine kadar tamamlayınız.", en: "Internships are possible now. Complete your internship by {until}." }
+    open: { tr: "Şu an staj yapılabilir.", en: "Internships are possible now." }
+    cond: { tr: "Yaz Okulu sürüyor: yalnızca ders almıyorsanız staj yapabilirsiniz.", en: "Summer School is in session: an internship is possible only if you are not taking courses." }
+    closed: { tr: "Dersler sürüyor: şu an staj yapılamaz. Sıradaki staj dönemi {next} tarihinde başlar.", en: "Classes are in session: internships are not possible now. The next internship period starts on {next}." }
+    closedLast: { tr: "Dersler sürüyor: şu an staj yapılamaz.", en: "Classes are in session: internships are not possible now." }
   today: { tr: "Bugün", en: "Today" }
   deadlineChip: { tr: "Son teslim", en: "Deadline" }
   # The late-submission window in the list (maintainer request, D-184).
-  lateRow: { tr: "Geç teslim süresi", en: "Late-submission window" }
-  lateVerdict: { tr: "Her geç gün için 1 iş günü düşülür", en: "1 workday deducted for each late day" }
+  lateRow: { tr: "Geç Teslim Süresi", en: "Late Submission Window" }
+  lateUntil: { tr: "{closes} tarihine kadar", en: "Until {closes}" }
+  lateVerdict: { tr: "Her geç gün için 1 iş günü düşülür.", en: "1 workday is deducted for each late day." }
   scrollHint: { tr: "Şeridi yana kaydırabilirsiniz; kesin tarihler aşağıdadır.", en: "You can scroll the strip sideways; the exact dates are listed below." }
   verdict:
     kapali: { tr: "Staj yapılamaz", en: "Internship not permitted" }
     kosullu: { tr: "Ders almıyorsanız staj yapılabilir", en: "Permitted if you are not taking courses" }
-    teslim: { tr: "Son teslim", en: "Deadline" }
 process:
   index: { tr: "03 — Süreç", en: "03 — Process" }
   title: { tr: "Staj Süreci", en: "Internship Process" }

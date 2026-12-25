@@ -107,8 +107,8 @@ sonuclar:
 # makes the list longer and harder to read — deliberately kept to a single year.
 # Calendar rows OUTSIDE this range NEVER appear.
 # Geometry is calculated in main.py (test: python3 main.py).
-serit_baslangic: "1 Ocak 2027"
-serit_bitis: "31 Aralık 2027"
+serit_baslangic: "12 Aralık 2026"
+serit_bitis: "10 Aralık 2027"
 # staj_durum (colors both the strip AND the list below):
 #   kapali  -> academic term, internship CANNOT be done (Spring, Fall)     → dark blue
 #   kosullu -> Summer School; internship can be done if you are not taking courses  → light blue (hatched)

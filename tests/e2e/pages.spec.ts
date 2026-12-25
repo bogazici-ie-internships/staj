@@ -5,8 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import YAML from "yaml";
-import { AY_KISA_EN, dayIndex, dotRange, fromDayIndex, longDate, longDateTime, parseTrDate, trYmd, yearRange } from "../../src/lib/dates";
-import { ui } from "../../src/i18n/ui";
+import { AY_KISA_EN, dayIndex, fromDayIndex, longDate, longDateTime, longRange, parseTrDate, trYmd, yearRange } from "../../src/lib/dates";
 import { DAY, DEADLINE, HOUR, ROOT, SETTINGS, open } from "./helpers";
 
 // Dates the page prints, derived from settings.yml (the term rolls over; the tests do not change with it).
@@ -128,9 +127,59 @@ test("takvim listesi: notlu ders dönemi satırı da 'Staj yapılamaz' der; not 
     }
     for (const r of (SETTINGS.takvim as Row[]).filter((x) => x.staj_durum && (lang === "en" ? x.notu_en : x.notu))) {
       const [name, note] = lang === "en" ? [r.baslik_en!, r.notu_en!] : [r.baslik!, r.notu!];
-      await expect(page.locator(".cal__row", { hasText: name }).locator(".cal__verdict")).toHaveText(note);
+      await expect(page.locator(".cal__row", { has: page.locator(".cal__name", { hasText: name }) }).locator(".cal__verdict")).toHaveText(note);
       await expect(page.locator(".cal__inner .visually-hidden")).toContainText(note);
     }
+  }
+});
+
+// The sentence above the strip answers "can I do an internship today?" from settings.yml's dates; outside the strip it is absent.
+test("takvim: bugünün cümlesi döneme göre değişir (TR/EN)", async ({ page }) => {
+  const HOME = YAML.parse(readFileSync(join(ROOT, "src/content/pages/home.yaml"), "utf8")).calendar.now;
+  type Row = { staj_durum?: string; baslangic?: string; bitis?: string };
+  const noon = (d: { y: number; m: number; d: number }) => Date.UTC(d.y, d.m - 1, d.d, 9);
+  const mid = (r: Row) => noon(fromDayIndex(Math.floor((dayIndex(parseTrDate(r.baslangic)!) + dayIndex(parseTrDate(r.bitis)!)) / 2)));
+  const rows = SETTINGS.takvim as Row[], cond = rows.find((r) => r.staj_durum === "kosullu"), closed = rows.find((r) => r.staj_durum === "kapali")!;
+  const cases: [number, string, boolean][] = [[Date.parse(`${SETTINGS.donem.staj_baslangic}T12:00:00+03:00`), "campaign", true], [mid(closed), "closed", false], ...(cond ? [[mid(cond), "cond", false] as [number, string, boolean]] : [])];
+  for (const [rel, lang] of [["", "tr"], ["en/", "en"]] as const) {
+    for (const [at, kind, ok] of cases) {
+      await open(page, rel, { at });
+      await expect(page.locator(".cal__now"), `/${rel} ${kind}`).toContainText((HOME[kind][lang] as string).split("{")[0].trim());
+      await expect(page.locator(".cal__now-mark")).toBeVisible({ visible: ok });
+    }
+    await open(page, rel, { at: noon(fromDayIndex(dayIndex(parseTrDate(SETTINGS.serit_bitis)!) + 40)) });
+    await expect(page.locator(".cal__now")).toBeHidden();
+  }
+});
+
+// The open periods' names and dates stand whole inside their blocks, on a phone too (the strip has a minimum width).
+test("takvim: açık dönemlerin adı ve tarihi şeritte kesilmez (TR/EN)", async ({ page }) => {
+  for (const w of [320, 375, 768, 1024, 1440]) for (const rel of ["", "en/"]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page, rel);
+    await page.evaluate(() => document.fonts.ready);
+    const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".cal__open")].filter((b) => {
+      const R = b.getBoundingClientRect();
+      return [...b.children].some((c) => { const g = document.createRange(); g.selectNodeContents(c); const r = g.getBoundingClientRect(); return r.right > R.right + 0.5 || r.bottom > R.bottom + 0.5; });
+    }).map((b) => b.textContent));
+    expect(cut, `/${rel} ${w}px`).toEqual([]);
+  }
+});
+
+// The Google Calendar link: the deadline of settings.yml as a UTC instant; gone once the deadline has passed.
+test("ana sayfa: Google Takvim bağlantısı son teslim anını taşır; süre geçince görünmez (TR/EN)", async ({ page }) => {
+  for (const rel of ["", "en/"]) {
+    await open(page, rel);
+    const link = page.locator(".hero__gcal");
+    await expect(link).toBeVisible();
+    const u = new URL((await link.getAttribute("href"))!);
+    expect(u.origin + u.pathname).toBe("https://calendar.google.com/calendar/render");
+    const at = new Date(DEADLINE).toISOString().replace(/[-:]|\.\d+/g, "");
+    expect(u.searchParams.get("dates")).toBe(`${at}/${at}`);
+    expect(u.searchParams.get("action")).toBe("TEMPLATE");
+    expect(u.searchParams.get("details")).toBe(`https://bogazici-ie-internships.github.io/staj/${rel}teslim/`);
+    await open(page, rel, { at: DEADLINE + HOUR });
+    await expect(link).toBeHidden();
   }
 });
 
@@ -151,7 +200,7 @@ function stripBoxes() {
     view: { l: sb.left + sc.clientLeft, r: sb.left + sc.clientLeft + sc.clientWidth },
     mark: R(document.querySelector(".cal__mark-chip")),
     today: R(document.querySelector("[data-today]:not([hidden]) .chip")),
-    labels: [...document.querySelectorAll(".cal__seg-label")].map((s) => ({ text: s.textContent, ...R(s)! })),
+    labels: [...document.querySelectorAll(".cal__seg-label, .cal__open-label, .cal__open-dates")].map((s) => ({ text: s.textContent, ...R(s)! })),
   };
 }
 
@@ -238,7 +287,7 @@ for (const [rel, lang] of [["", "tr"], ["en/", "en"]] as const) {
 }
 
 // A closed term whose takvim row says tahmini: true is an estimate (settings.yml, today Fall 2027). Its block gets a
-// dashed inner outline, the note as its tooltip and a legend entry; confirmed terms are unchanged, also with a note (Yaz
+// dashed inner outline and the note as its tooltip; confirmed terms are unchanged, also with a note (Yaz
 // Okulu's condition, the first week of Spring 2027). The blocks stay a picture (aria-hidden): the summary and the list carry the note.
 test("takvim şeridi: tahmini ders dönemi kesik çizgiyle işaretli; onaylı dönemler ve Yaz Okulu aynı (TR/EN, 1440–320 px)", async ({ page }) => {
   type Row = { staj_durum?: string; baslik: string; baslik_en?: string; baslangic?: string; bitis?: string; notu?: string; notu_en?: string; tahmini?: boolean };
@@ -276,9 +325,6 @@ test("takvim şeridi: tahmini ders dönemi kesik çizgiyle işaretli; onaylı d�
         expect(s.label.l, `${what}: adı kesik çizginin içinde (sol)`).toBeGreaterThanOrEqual(s.box.l + inset);
       }
     }
-    const legend = page.locator(".cal__legend li", { has: page.locator(".sw--est") });
-    await expect(legend, `${where}: lejantta tahmini dönem`).toHaveCount(estimated.length ? 1 : 0);
-    if (estimated.length) await expect(legend).toHaveText(ui[lang].cal.estimated);
   }
 });
 
@@ -316,6 +362,11 @@ const CHECKS: [string, string, string][] = [
   ["", ".strip__chip", "şeritteki geri sayım"],
   ["", ".cal__mark-chip", "şeritteki teslim etiketi"],
   ["", ".cal__date", "takvim tarihleri"],
+  ["", ".cal__now", "bugün staj yapılabilir mi cümlesi"],
+  ["", ".cal__open-label", "şeritte açık dönem adı"],
+  ["", ".cal__open-dates", "şeritte açık dönem tarihleri"],
+  ["", ".cal__seg--block .cal__seg-sub", "şeritte ders dönemi hükmü"],
+  ["", ".cal__row--open .cal__verdict", "listede açık dönem notu"],
   ["", ".cal__year", "şeridin yıl etiketi"],
   ["", ".index", "bölüm dizini"],
   ["", ".board__unit-label", "pano birimleri"],
@@ -371,7 +422,7 @@ test("REVIEW-02 Not 1–2: Kurallar'da büyük ilk harf ve 'Bölüm uygulaması'
 test("REVIEW-01 Not 3: takvim ve pano ayrıntıları tıklamadan görünür; sitede açılır kutu (popover) kalmadı", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "");
-  await expect(page.locator(".cal__list")).toContainText(dotRange(parseTrDate(TERM.baslangic)!, parseTrDate(TERM.bitis)!));   // the term the segment used to show
+  await expect(page.locator(".cal__list")).toContainText(longRange("tr", parseTrDate(TERM.baslangic)!, parseTrDate(TERM.bitis)!));   // the term the segment used to show
   await expect(page.locator(".cal__seg").first()).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator(".board-below .board__notes")).toContainText(longDateTime("tr", DEADLINE));   // phones: below the hero (D-121)
   await expect(page.locator(".board-below .board__notes")).toBeVisible();
@@ -381,12 +432,22 @@ test("REVIEW-01 Not 3: takvim ve pano ayrıntıları tıklamadan görünür; sit
   }
 });
 
-test("B10: telefonda eylem çubuğu hero kaybolunca çıkar, odağı örtmez; masaüstünde yok", async ({ page }) => {
+test("B10: telefonda ekranda hep tek 'Belgeleri gönder' var (panodaki ya da alt çubuk); çubuk odağı örtmez; masaüstünde yok", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "");
   const dock = page.locator("#dock");
+  // The board's button and the dock take turns: exactly one of them is on screen, whichever phone height this is.
+  const cta = page.locator(".hero__cta");
+  const one = async (where: string) => {
+    const seen = await cta.evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+    await (seen ? expect(dock, where).toBeHidden() : expect(dock, where).toBeVisible());
+    expect(await dock.evaluate((el) => (el as HTMLElement).inert), `${where}: gizliyken odak almaz`).toBe(seen);
+  };
+  await expect(page.locator(".hdr__cta")).toBeHidden();
+  await one("sayfa başı");
+  await cta.scrollIntoViewIfNeeded();
   await expect(dock).toBeHidden();
-  expect(await dock.evaluate((el) => (el as HTMLElement).inert)).toBe(true);
+  await one("panonun düğmesi ekranda");
   // Past the hero (its height depends on the board, which now shows its details directly, REVIEW-01 Note 3).
   const heroBottom = await page.locator(".hero").evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
   await page.mouse.wheel(0, heroBottom + 100);
@@ -547,7 +608,7 @@ test("REVIEW-02 Not 4: başlık yapısı ve tutarlılık", async ({ page }) => {
   await open(page, "");
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Zorunlu Staj Kılavuzu");
   await open(page, "surec/");
-  await expect(page.locator("#sirasinda").locator("xpath=..").locator(".card__num")).toHaveText(["1", "2", "3", "4"]);
+  await expect(page.locator("#sirasinda").locator("xpath=..").locator(".sc__node")).toHaveText(["1", "2", "3", "4"]);
   await open(page, "rapor/");
   // The Turkish descriptors under the English template headings were removed by the maintainer (D-163, undoes D-131).
   await expect(page.locator(".ds__desc")).toHaveCount(0);

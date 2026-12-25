@@ -48,6 +48,9 @@ Also local: `npm run test:visual` (screenshots, macOS baselines, not committed),
 | a key figure on Kurallar | the rule's `highlight` | `value: { tr: "20 sayfa", en: "20 pages" }` |
 | a term definition (EK-1, Sicil Formu) | `src/content/glossary.yaml` | `definition: { tr: "…", en: "…" }` |
 | Süreç, Rapor, SSS, Formlar, Sonuçlar, İletişim | `src/content/docs/<page>.yaml` | a section's `blocks` |
+| a step of the Süreç timeline (when, to whom, key points) | `src/content/docs/surec.yaml` › the section's `step` (its `blocks` open under "Ayrıntılar") | `when: { tr: "…", en: "…" }` |
+| the page drawings at the top of Rapor | `src/content/docs/rapor.yaml` › `outline` (texts) and each section's `sketch` | `sketch: table` |
+| the late-submission rule | `src/content/rules/3-rapor-teslim.yaml` (the only full text; other pages link to it) | |
 | Home or Teslim wording, server error texts | `src/content/pages/home.yaml`, `teslim.yaml` | `title: { tr: "…", en: "…" }` |
 | Teslim form messages under the fields (incl. the Devlet Katkısı step), step and gate notices | `src/i18n/ui.ts` › `tr.flow` and `en.flow` (code, not YAML: change both languages) | `refundEmpty: { tc: "…" }` |
 | page titles / meta descriptions / nav labels | `src/content/pages/chrome.yaml` | `description: { tr: "…", en: "…" }` |

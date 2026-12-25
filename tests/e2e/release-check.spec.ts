@@ -103,9 +103,10 @@ test("the retired #kayit / #registration anchors land on the SSS section about f
 });
 
 // D-184 (maintainer): the deadline and the late window are one note under the board; the calendar's list shows the late window, its strip the deadline only.
+// The rule's full text (every started 24 hours, the zip file afterwards) is on Kurallar only.
 test("Home: one board note for the deadline and the late window; the calendar lists the late window (TR/EN)", async ({ page }) => {
-  for (const [rel, note, closes, row] of [["", DEADLINE_ROW.baslik, `${longDateTime("tr", CLOSES)} tarihine kadar geç teslim kabul edilir`, "Geç teslim süresi"],
-    ["en/", DEADLINE_ROW.baslik_en, `until ${longDate("en", trYmd(CLOSES))}`, "Late-submission window"]] as const) {
+  for (const [rel, note, closes, row] of [["", DEADLINE_ROW.baslik, `Geç teslim ${longDateTime("tr", CLOSES)} tarihine kadar açıktır`, "Geç Teslim Süresi"],
+    ["en/", DEADLINE_ROW.baslik_en, `until ${longDate("en", trYmd(CLOSES))}`, "Late Submission Window"]] as const) {
     const lang = rel ? "en" : "tr";
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, rel);
@@ -113,10 +114,9 @@ test("Home: one board note for the deadline and the late window; the calendar li
     await expect(notes.locator("dt")).toHaveCount(2);                       // the deadline (with the late window) + end of classes
     await expect(notes.locator("dt").first()).toHaveText(note);
     await expect(notes.locator("dd").first()).toContainText(closes);
-    await expect(notes.locator("dd").first()).toContainText(rel ? "zip file" : "zip dosyası");
     await expect(page.locator(".board__table").first()).toContainText(rel ? "End of late submission" : "Geç teslim süresinin sonu");   // the row stays
     await expect(page.locator(".cal__track .chip--signal")).toHaveCount(1);   // the deadline
     await expect(page.locator(".cal__row--late")).toContainText(row);
-    await expect(page.locator(".cal__row--late .cal__date")).toContainText(shortRange(lang, trYmd(DEADLINE), trYmd(CLOSES)));
+    await expect(page.locator(".cal__row--late .cal__date")).toContainText(longDateTime(lang, CLOSES));
   }
 });

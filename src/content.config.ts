@@ -84,12 +84,14 @@ const home = defineCollection({
       rows: z.record(z.string(), L),
       status: z.object({ open: L, passed: L, late: L, closed: L }).strict(),
       details: z.object({ deadline: L, termEnds: L }).strict(),
-      cta: L,
+      cta: L, addToCalendar: L, newTab: L, event: L,
     }).strict(),
     calendar: z.object({
-      index: L, title: L, lead: L, aria: L, today: L, deadlineChip: L, lateRow: L, lateVerdict: L, scrollHint: L,
-      legend: z.object({ ok: L, block: L, cond: L, mark: L }).strict(),
-      verdict: z.object({ kapali: L, kosullu: L, teslim: L }).strict(),
+      index: L, title: L, lead: L, aria: L, today: L, deadlineChip: L, lateRow: L, lateUntil: L, lateVerdict: L, scrollHint: L,
+      windows: z.object({ winter: L, summer: L }).strict(),
+      groups: z.object({ open: L, closed: L, deadline: L }).strict(), intoTerm: L, estimatedEnd: L,
+      now: z.object({ campaign: L, open: L, cond: L, closed: L, closedLast: L }).strict(),
+      verdict: z.object({ kapali: L, kosullu: L }).strict(),
     }).strict(),
     process: z.object({
       index: L, title: L, more: L,
@@ -153,8 +155,7 @@ const layout = defineCollection({
   loader: glob({ pattern: "layout.yaml", base: "./src/content/pages" }),
   schema: z.object({
     panel: z.object({ title: L, term: L, deadline: L, lateEnd: L, none: L, submit: L }).strict(),
-    rail: z.object({ contents: L, toggle: L, facts: L, help: z.object({ title: L, text: L, contact: L }).strict() }).strict(),
-    facts: z.object({ before: L, ek1: L, during: L, duringRule: L, after: L, submitBy: L }).strict(),
+    rail: z.object({ contents: L, toggle: L, help: z.object({ title: L, text: L, contact: L }).strict() }).strict(),
     teslim: z.object({ steps: L, documents: L, deadline: L }).strict(),
   }).strict(),
 });

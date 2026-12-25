@@ -45,12 +45,14 @@ test("Note 3: Home — phase lists flow on their own; the button is on the first
   expect(order.indexOf("board__notes")).toBeGreaterThan(order.findIndex((c) => c.startsWith("btn")));
 });
 
-test("Note 3: Süreç rail sentence, Kurallar without the 1.1 pull quote and with one glossary place, Sonuçlar heads aligned, İletişim without the callout, Teslim note framed", async ({ page }) => {
+test("Note 3: Süreç key numbers, Kurallar without the 1.1 pull quote and with one glossary place, Sonuçlar heads aligned, İletişim without the callout, Teslim note framed", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The key numbers stand in the first step of the timeline, without opening anything (they were in the rail).
   await open(page, "surec/");
-  await expect(page.locator(".rail__facts")).toContainText("Her staj en az 15 iş günü; toplam en az 40 iş günü, bunun en az 15'i üretim stajı.");
+  await expect(page.locator(".sc__gist").first()).toContainText("Bir staj en az 15 iş günü sürer; mezuniyet için toplam 40 iş günü gerekir.");
+  await expect(page.locator(".sc__gist").first()).toBeVisible();
   await open(page, "en/surec/");
-  await expect(page.locator(".rail__facts")).toContainText("Each internship lasts at least 15 workdays; at least 40 workdays in total, at least 15 of them Production Internship.");
+  await expect(page.locator(".sc__gist").first()).toContainText("An internship lasts at least 15 workdays; 40 workdays in total are required for graduation.");
   expect(text("kurallar/")).not.toContain("40 iş günü staj, mezuniyet şartıdır.");
   await open(page, "kurallar/");
   await expect(page.locator(".rule__note").first()).toBeHidden();          // desktop: the rail's Terimler box
@@ -73,15 +75,14 @@ test("Note 3: Süreç rail sentence, Kurallar without the 1.1 pull quote and wit
   await expect(page.locator("#suf-multiple")).toHaveClass(/suf-callout/);
 });
 
-test("Note 3: phones — one-line strip, the full-width button only on Home (menu elsewhere), no double rule, targets ≥ 44 px", async ({ page }) => {
+test("Note 3: phones — one-line strip, no button in the header (Home: board and dock; elsewhere the menu), no double rule, targets ≥ 44 px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 844 });
   for (const rel of ["", "surec/", "kurallar/", "sss/", "formlar/", "teslim/"]) {
     await open(page, rel);
     const strip = await page.locator(".strip__in").boundingBox();
     expect(strip!.height, `/${rel} strip height`).toBeLessThanOrEqual(48);
     const cta = page.locator(".hdr__cta");
-    if (rel === "") await expect(cta).toBeVisible();
-    else if (rel !== "teslim/") await expect(cta).toBeHidden();
+    if (rel !== "teslim/") await expect(cta).toBeHidden();   // Home: the board's button and the dock (pages.spec.ts, B10)
     if (rel && rel !== "teslim/") {
       const bb = await page.locator(".ph__in").evaluate((el) => getComputedStyle(el).borderBottomStyle);
       expect(bb, `/${rel} rule under the title`).toBe("none");
@@ -106,11 +107,11 @@ test("Note 4: N-01 … N-07", async ({ page }) => {
   // N-05 SSS title in workdays; N-06 time of submission; N-07 reworded sentence in five places.
   expect(text("sss/")).toContain("40 iş gününden fazla staj yapabilir miyim?");
   expect(text("en/sss/")).toContain("Can I do more than 40 workdays?");
-  for (const rel of ["sss/", "teslim/"]) expect(readFileSync(join(SITE, rel, "index.html"), "utf8")).toContain("Teslim anı, gönderimin sunucuya ulaştığı andır");
-  expect(text("en/sss/")).toContain("The time of submission is when the submission reaches the server");
+  expect(text("kurallar/")).toContain("Teslim anı, gönderimin sunucuya ulaştığı andır");
+  expect(text("en/kurallar/")).toContain("The time of submission is when it reaches the server");
   const n07 = "eksik veya hatalı bir belgeyi tamamlamak üzere aynı stajın formunu yeniden göndermeyiniz";
   for (const rel of ["surec/", "kurallar/", "sss/"]) expect(text(rel), rel).toContain(n07);
-  expect(text("sss/").split(n07).length - 1, "SSS #gec-teslim and #sicil-formu").toBe(2);
+  expect(text("sss/").split(n07).length - 1, "SSS #sicil-formu (#gec-teslim has the short form)").toBe(1);
   for (const rel of ["", "surec/", "kurallar/", "sss/", "teslim/"]) expect(text(rel), rel).not.toContain("tamamlamak için formu aynı staj için");
   // N-02 receipt sentence (no new button).
   await open(page, "teslim/?preview=done");

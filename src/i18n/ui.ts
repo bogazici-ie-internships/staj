@@ -6,8 +6,6 @@ import type { Lang } from "../lib/dates";
 
 export interface Ui {
   strip: { open: string; late: string; closed: string; unlocked: string; deadline: string; deadlineShort: string; closes: string; zone: string };
-  /** The calendar strip (CalendarStrip.astro): the legend entry of a term whose dates are an estimate. */
-  cal: { estimated: string };
   flow: {
     checking: string; gateMismatch: string; gateUnreachable: string; unavailable: string; retryCheck: string;
     closedTitle: string; closedBody: string;
@@ -55,9 +53,6 @@ export function formatSize(lang: Lang, bytes: number): string {
 export const ui = {
   tr: {
     strip: { open: "Teslim açık", late: "Geç teslim açık", closed: "Teslim kapandı", unlocked: "Son teslim tarihi duyurulacaktır", deadline: "Son teslim", deadlineShort: "Son:", closes: "Kapanış", zone: "TSİ" },
-    cal: {
-      estimated: "Ders dönemi (tahmini)",
-    },
     flow: {
       checking: "Sunucu bağlantısı kontrol ediliyor…",
       gateMismatch: "Teslim dönemi yapılandırması doğrulanamadı. Güvenlik nedeniyle gönderim devre dışı bırakılmıştır; yeniden kontrol ediniz veya staj asistanlarına başvurunuz.",
@@ -145,9 +140,6 @@ export const ui = {
   },
   en: {
     strip: { open: "Submission open", late: "Late submission open", closed: "Submission closed", unlocked: "Deadline to be announced", deadline: "Deadline", deadlineShort: "Due:", closes: "Closes", zone: "GMT+3" },
-    cal: {
-      estimated: "Academic term (estimated)",
-    },
     flow: {
       checking: "Checking the server connection…",
       gateMismatch: "The submission-term configuration could not be verified. Submission has been disabled for security reasons; check again or contact the internship assistants.",

@@ -31,8 +31,8 @@ prep:
   lead: { tr: "Başlamadan önce tüm belgelerinizi PDF biçiminde hazırlayınız.", en: "Before you begin, prepare all your documents in PDF format." }   # FINAL-CHECK F-04: the duration sentence removed
   deadline: { tr: "Son teslim tarihi", en: "Deadline" }
   lateRule:
-    tr: "Bu tarihten sonra **{closes}** tarihine kadar geç teslim kabul edilir. Her geç gün için toplam staj süresinden 1 iş günü düşülür; bu sürenin sonunda online teslim kapanır. Son teslimden sonra başlayan her 24 saat 1 geç gün sayılır; birkaç dakika geç kalan bir teslim de 1 gün geç sayılır. Teslim anı, gönderimin sunucuya ulaştığı andır; büyük dosyalarda gönderim birkaç dakika sürebileceğinden son ana bırakmayınız."
-    en: "After this date, late submissions are accepted until **{closes}**. 1 workday is deducted from the total internship period for each late day; online submission closes at the end of this period. Every 24 hours that begin after the deadline count as 1 late day, so a submission even a few minutes late counts as 1 day late. The time of submission is when the submission reaches the server; because large files can take a few minutes to send, do not leave it to the last moment."
+    tr: "Geç teslim **{closes}** tarihine kadar açıktır; her geç gün için 1 iş günü düşülür. Birkaç dakikalık gecikme de 1 gün sayılır, son ana bırakmayınız. [Geç teslim kuralının tamamı](page:kurallar#gec-teslim)"
+    en: "Late submission is open until **{closes}**; 1 workday is deducted for each late day. Even a few minutes late counts as 1 day, so do not leave it to the last moment. [The full late-submission rule](page:kurallar#late-submission)"
   required: { tr: "Tüm Öğrenciler için Zorunlu", en: "Required for All Students" }
   situational: { tr: "Durumunuza Göre Gerekli", en: "Required Depending on Your Situation" }
   # REVIEW-05 Addition (H-01): one submission per internship.

@@ -15,12 +15,20 @@ export const RESULTS_LABELS = ["field", "hint", "show", "loading", "total", "day
   "invalid", "missing", "missingHelp", "failed", "listDate", "open", "newTab", "empty"] as const;
 export type ResultsLabel = (typeof RESULTS_LABELS)[number];
 
+/** Süreç: what a step of the timeline shows before "Ayrıntılar" is opened. `gist` restates the full text below it (one
+ *  item: a paragraph, more: a list). `full`: the gist says it all, so there is no "Ayrıntılar". `due`: the deadline step.
+ *  Placeholder in `when`: {deadline}. */
+const Step = z.object({ when: L, who: L.optional(), gist: z.array(L).min(1), full: z.literal(true).optional(), due: z.literal(true).optional() }).strict();
+export type Step = z.infer<typeof Step>;
+/** Rapor: the drawing of a section's page in the outline at the top (RaporIskeleti.astro). */
+export const SKETCHES = ["cover", "text", "contents", "table", "chart", "main", "figure"] as const;
+
 export type Block =
   | { kind: "p"; text: { tr: string; en: string }; src: string }
   | { kind: "list"; ordered?: boolean; items: { text: { tr: string; en: string }; src: string; blocks?: Block[] }[] }
   | { kind: "files"; items: { doc: string; label: { tr: string; en: string }; src: string }[] }
   | { kind: "callout"; tone: "note" | "tip" | "warning" | "danger" | "summary"; title: { tr: string; en: string }; src: string; blocks: Block[] }
-  | { kind: "cards"; cards: { icon: string; title: { tr: string; en: string }; src: string; blocks: Block[] }[] }
+  | { kind: "cards"; cards: { icon: string; title: { tr: string; en: string }; src: string; step?: Step; blocks: Block[] }[] }
   | { kind: "table"; src: string; lang?: "en"; head: { tr: string; en: string }[]; rows: { src: string; cells: { tr: string; en: string }[] }[] }
   | { kind: "qa"; items: { anchor: { tr: string; en: string }; q: { tr: string; en: string }; src: string; blocks: Block[] }[] }
   | { kind: "doctable"; src: string; head: Record<"name" | "purpose" | "when" | "signer" | "format" | "download", { tr: string; en: string }>; groups: { anchor: { tr: string; en: string }; title: { tr: string; en: string }; when?: false; src: string; rows: { doc: string; name: { tr: string; en: string }; purpose: { tr: string; en: string }; signer?: { tr: string; en: string }; signerSrc?: string; src: string }[] }[] }
@@ -34,7 +42,7 @@ export const Block: z.ZodType<Block> = z.lazy(() => z.discriminatedUnion("kind",
   z.object({ kind: z.literal("list"), ordered: z.boolean().optional(), items: z.array(z.object({ text: L, src: Src, blocks: z.array(Block).optional() }).strict()).min(1) }).strict(),
   z.object({ kind: z.literal("files"), items: z.array(z.object({ doc: z.string().regex(/^[\w.-]+\.(pdf|docx)$/), label: L, src: Src }).strict()).min(1) }).strict(),
   z.object({ kind: z.literal("callout"), tone: z.enum(["note", "tip", "warning", "danger", "summary"]), title: L, src: Src, blocks: z.array(Block) }).strict(),
-  z.object({ kind: z.literal("cards"), cards: z.array(z.object({ icon: z.string(), title: L, src: Src, blocks: z.array(Block) }).strict()).min(1) }).strict(),
+  z.object({ kind: z.literal("cards"), cards: z.array(z.object({ icon: z.string(), title: L, src: Src, step: Step.optional(), blocks: z.array(Block) }).strict()).min(1) }).strict(),
   z.object({ kind: z.literal("table"), src: Src, lang: z.literal("en").optional(), head: z.array(L), rows: z.array(z.object({ src: Src, cells: z.array(L) }).strict()) }).strict(),
   z.object({ kind: z.literal("qa"), items: z.array(z.object({ anchor: Anchor, q: L, src: Src, blocks: z.array(Block) }).strict()).min(1) }).strict(),
   /** Formlar's document table (UPDATE-06): one row per file; format and size are read from public/belgeler at build.
@@ -56,8 +64,8 @@ export const Block: z.ZodType<Block> = z.lazy(() => z.discriminatedUnion("kind",
 ]));
 
 /** `alias`: a retired anchor that should still land on this section (e.g. a removed question, D-182). */
-export type Section = { anchor: { tr: string; en: string }; alias?: { tr: string; en: string }; title: { tr: string; en: string }; src: string; blocks: Block[]; sections?: Section[] };
-const Section: z.ZodType<Section> = z.lazy(() => z.object({ anchor: Anchor, alias: Anchor.optional(), title: L, src: Src, blocks: z.array(Block), sections: z.array(Section).optional() }).strict());
+export type Section = { anchor: { tr: string; en: string }; alias?: { tr: string; en: string }; title: { tr: string; en: string }; src: string; step?: Step; sketch?: (typeof SKETCHES)[number]; blocks: Block[]; sections?: Section[] };
+const Section: z.ZodType<Section> = z.lazy(() => z.object({ anchor: Anchor, alias: Anchor.optional(), title: L, src: Src, step: Step.optional(), sketch: z.enum(SKETCHES).optional(), blocks: z.array(Block), sections: z.array(Section).optional() }).strict());
 
 export const docs = defineCollection({
   loader: glob({ pattern: "*.yaml", base: "./src/content/docs" }),
@@ -65,6 +73,8 @@ export const docs = defineCollection({
     page: z.enum(["surec", "rapor", "formlar", "sss", "sonuclar", "iletisim"]),
     anchor: Anchor, title: L, src: Src,
     meta: z.object({ src: Src, note: z.string() }).strict().optional(),
+    /** Rapor: the texts of the outline at the top; its pages are the sections with a `sketch`. */
+    outline: z.object({ title: L, text: L, main: L, optional: L }).strict().optional(),
     lead: z.array(Block),
     sections: z.array(Section),
   }).strict(),

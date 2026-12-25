@@ -16,7 +16,7 @@ const perLine = (page: Page) => page.evaluate(() => {
   const col = document.querySelector<HTMLElement>(".with-rail > :not(.rail, script, style)")!;
   const per: number[] = [];
   for (const p of col.querySelectorAll<HTMLElement>("p, li")) {
-    if (p.closest(".tbl, .callout, .cards, .topics, .qa__help, .doc__toc, .figs") || !p.checkVisibility()) continue;
+    if (p.closest(".tbl, .callout, .cards, .topics, .qa__help, .doc__toc, .figs, .ri") || !p.checkVisibility()) continue;
     const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), tops = new Map<number, number>();
     for (let n = tw.nextNode(); n; n = tw.nextNode()) for (let i = 0; i < n.textContent!.length; i++) {
       const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
@@ -38,7 +38,8 @@ test("Gazete column = container − rail − gap; about 90–100 characters per 
     const col = await page.locator(".with-rail > :not(.rail, script, style)").first().boundingBox();
     expect(Math.round(col!.width), `${rel} column width`).toBe(Math.round(c.R - c.L - 320 - 64));
     const med = await perLine(page);
-    expect(med, `${rel} median characters per line`).toBeGreaterThanOrEqual(85);
+    // Süreç is a timeline: its text sits beside the step numbers and is mostly short points.
+    expect(med, `${rel} median characters per line`).toBeGreaterThanOrEqual(rel.endsWith("surec/") ? 55 : 85);
     expect(med, `${rel} median characters per line`).toBeLessThanOrEqual(102);
   }
 });

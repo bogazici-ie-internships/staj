@@ -35,7 +35,7 @@ const reload = (k: string) => (k === "teslim" || current === "teslim" ? { "data-
         ))}
       </ul>
     </nav>
-    {current !== "teslim" && <a class={`btn btn--primary hdr__cta${current === "home" ? " hdr__cta--home" : ""}`} href={pagePath(lang, "teslim")} data-astro-reload>{t(cta.short, lang)}</a>}
+    {current !== "teslim" && <a class="btn btn--primary hdr__cta" href={pagePath(lang, "teslim")} data-astro-reload>{t(cta.short, lang)}</a>}
     <div class="hdr__tools">
       {/* ⌘K / Ctrl+K search (REVIEW-02 Note 3): plain HTML; the palette and its index load only when opened. */}
       <button class="tool tool--search" type="button" data-search-open aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" aria-label={t(ui.searchLabel, lang)}
@@ -138,9 +138,8 @@ const reload = (k: string) => (k === "teslim" || current === "teslim" ? { "data-
   @media (max-width: 600px) {
     .hdr__in { flex-wrap: wrap; }
     .hdr__inst { display: none; }
-    .hdr__cta { order: 10; flex: 1 1 100%; min-height: 52px; font-size: 16px; }
-    /* The full-width button only on Home (Teslim is the form itself); elsewhere it is in the menu (REVIEW-06 Note 3). */
-    .hdr__cta:not(.hdr__cta--home) { display: none; }
+    /* Phones: Home has the button under the countdown and in the dock, the other pages in the menu. */
+    .hdr__cta { display: none; }
     .hdr__tools { margin-left: auto; }
     .tool--menu .tool__label { display: none; }
     .hdr__tools > .tool--theme { display: none; }

@@ -35,7 +35,7 @@ for (const w of [1000, 1024, 1100, 1280, 1440, 1920]) for (const rel of GAZETE) 
       const col = document.querySelector<HTMLElement>(".with-rail > :not(.rail, script, style)")!;
       const c = col.getBoundingClientRect(), r = rail.getBoundingClientRect();
       const shown = (el: Element) => el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true } as any) && !el.closest("[aria-hidden=true], .visually-hidden");
-      const skip = (el: Element) => !shown(el) || !!el.closest(".tbl, .qa__q, .qa__help, .doc__toc, .cards, .topics, .figs");   // controls and grids, not running text
+      const skip = (el: Element) => !shown(el) || !!el.closest(".tbl, .qa__q, .qa__help, .doc__toc, .cards, .topics, .figs, .ri, .sc__meta");   // controls and grids, not running text
       const edges: number[] = [], longest: number[] = [];
       for (const el of col.querySelectorAll<HTMLElement>("p, li")) {
         if (skip(el) || el.closest(".callout")) continue;

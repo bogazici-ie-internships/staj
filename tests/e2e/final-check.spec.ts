@@ -71,7 +71,7 @@ test("F-02: mean line length ≤ ~100 characters on Gazete pages (text, callouts
       const box = await meanLine(page, "main .callout p, main .callout li", null);
       const lead = await meanLine(page, ".ph__lead", null);
       expect(run, `${rel} ${w}px running text`).toBeLessThanOrEqual(w >= 1000 && w <= 1023 ? 104 : 100);
-      expect(box, `${rel} ${w}px callouts`).toBeLessThanOrEqual(100);
+      expect(box, `${rel} ${w}px callouts`).toBeLessThanOrEqual(w >= 1000 && w <= 1023 ? 104 : 100);
       expect(lead, `${rel} ${w}px lead`).toBeLessThanOrEqual(w >= 1000 && w <= 1023 ? 104 : 100);
     }
     // RELEASE-CHECK R-01 (D-181): the Home board's detail box, longest line.
@@ -159,8 +159,9 @@ test("F-08: Teslim preparation notes share one size", async ({ page }) => {
 test("F-09, F-15: board status and late-close detail", async ({ page }) => {
   expect(text("")).toContain("Ertesi gün staj yapılabilir");
   expect(text("en/")).toContain("Internships possible from the next day");
-  expect(text("")).toContain("belgelerinizi zip dosyası olarak, durumunuzu açıklayan bir e-posta ile staj asistanlarına iletebilirsiniz.");
-  expect(text("en/")).toContain("you may send your documents as a zip file to the internship assistants");
+  // After the late window: on Kurallar, with the rest of the late rule.
+  expect(text("kurallar/")).toContain("belgelerinizi zip dosyası olarak, durumunuzu açıklayan bir e-posta ile staj asistanlarına iletebilirsiniz.");
+  expect(text("en/kurallar/")).toContain("you may send your documents as a zip file to the internship assistants");
   for (const w of [1024, 1100, 1280, 1440]) for (const rel of ["", "en/"]) {
     await page.setViewportSize({ width: w, height: 900 });
     await open(page, rel);

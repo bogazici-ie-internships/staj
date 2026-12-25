@@ -13,6 +13,14 @@ src: rapor.md:6 · rapor.en.md:6
 meta:
   src: rapor.md:2 · rapor.en.md:2
   note: → chrome.yaml pages.description (already migrated, UPDATE-03)
+# The pages drawn at the top of the page: every section with a `sketch`, in order (dashed after the first group).
+outline:
+  title: { tr: Raporun İskeleti, en: Outline of the Report }
+  text:
+    tr: "Rapor **8 zorunlu bölümden** oluşur; gerekirse 2 bölüm daha eklenir. Bir bölümde ne yazacağınızı görmek için sayfasını seçiniz."
+    en: "The report has **8 required sections**; 2 more are added when needed. Select a page to see what to write in that section."
+  main: { tr: Ana bölüm, en: Main body }
+  optional: { tr: Gerekirse, en: If needed }
 lead:
   - kind: p
     text:
@@ -36,10 +44,6 @@ lead:
               tr: "Rapor **ekler hariç en fazla 20 sayfa** olmalıdır."
               en: The report must not exceed **20 pages excluding appendices**.
             src: rapor.md:14 · rapor.en.md:16
-          - text:
-              tr: "Rapor **8 zorunlu bölümden** oluşur: Cover Page, Executive Summary, Table of Contents, Timetable, Company/Organization Introduction, ana bölüm olan Internship Activities, Assessment ve Conclusions."
-              en: "The report has **8 required sections**: Cover Page, Executive Summary, Table of Contents, Timetable, Company/Organization Introduction, Internship Activities (the main body), Assessment and Conclusions."
-            src: rapor.md:15 · rapor.en.md:17
           - text:
               tr: "**Appendices** ve **References** duruma göre eklenir: yalnızca ek materyal veya kaynak kullandıysanız gereklidir ve 20 sayfa sınırına sayılmaz."
               en: "**Appendices** and **References** are added when needed: they are required only if you use supplementary material or outside sources, and they do not count towards the 20-page limit."
@@ -78,6 +82,7 @@ sections:
           tr: 1. Cover Page
           en: 1. Cover Page
         src: rapor.md:26 · rapor.en.md:33
+        sketch: cover
         blocks:
           - kind: p
             text:
@@ -113,6 +118,7 @@ sections:
           tr: 2. Executive Summary
           en: 2. Executive Summary
         src: rapor.md:37 · rapor.en.md:44
+        sketch: text
         blocks:
           - kind: p
             text:
@@ -136,6 +142,7 @@ sections:
           tr: 3. Table of Contents
           en: 3. Table of Contents
         src: rapor.md:45 · rapor.en.md:52
+        sketch: contents
         blocks:
           - kind: p
             text:
@@ -149,6 +156,7 @@ sections:
           tr: 4. Timetable
           en: 4. Timetable
         src: rapor.md:50 · rapor.en.md:57
+        sketch: table
         blocks:
           - kind: p
             text:
@@ -213,6 +221,7 @@ sections:
           tr: 5. Company/Organization Introduction
           en: 5. Company/Organization Introduction
         src: rapor.md:72 · rapor.en.md:75
+        sketch: chart
         blocks:
           - kind: p
             text:
@@ -252,6 +261,7 @@ sections:
           tr: 6. Internship Activities (Main Body)
           en: 6. Internship Activities (Main Body)
         src: rapor.md:85 · rapor.en.md:88
+        sketch: main
         blocks:
           - kind: p
             text:
@@ -265,6 +275,7 @@ sections:
           tr: 7. Assessment
           en: 7. Assessment
         src: rapor.md:92 · rapor.en.md:96
+        sketch: text
         blocks:
           - kind: p
             text:
@@ -296,6 +307,7 @@ sections:
           tr: 8. Conclusions
           en: 8. Conclusions
         src: rapor.md:102 · rapor.en.md:106
+        sketch: text
         blocks:
           - kind: p
             text:
@@ -333,6 +345,7 @@ sections:
           tr: 9. Appendices and Supplementary Material
           en: 9. Appendices and Supplementary Material
         src: rapor.md:119 · rapor.en.md:125
+        sketch: figure
         blocks:
           - kind: p
             text:
@@ -361,6 +374,7 @@ sections:
           tr: 10. References
           en: 10. References
         src: rapor.md:129 · rapor.en.md:135
+        sketch: contents
         blocks:
           - kind: p
             text:

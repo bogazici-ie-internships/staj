@@ -2,6 +2,7 @@
 # reviewed by hand (UPDATE-06 Phase 2a; voice UPDATE-03, terms UPDATE-05: live site wins, except
 # "staj koordinatörü" / "internship coordinator" and {accounting}). Anchors are the live ones.
 # `src` = source lines on main, used by the coverage report (scripts/migrate/coverage.mjs).
+# `step` = what the timeline shows before "Ayrıntılar" is opened; it restates the full text below it, so change both.
 page: surec
 anchor: { tr: staj-sureci, en: internship-process }
 title: { tr: Staj Süreci, en: Internship Process }
@@ -34,6 +35,12 @@ sections:
       - anchor: { tr: 1-dogru-staj-secin-sure-tur-donem, en: 1-choose-an-eligible-internship }
         title: { tr: "1. Doğru Stajı Seçin (Süre, Tür, Dönem)", en: "1. Choose an Eligible Internship (Duration, Type, Period)" }
         src: surec/index.md:26 · surec/index.en.md:27
+        step:
+          when: { tr: "Başvurmadan önce", en: "Before you apply" }
+          gist:
+            - { tr: "Bir staj **en az 15 iş günü** sürer; mezuniyet için toplam **40 iş günü** gerekir.", en: "An internship lasts **at least 15 workdays**; **40 workdays** in total are required for graduation." }
+            - { tr: "Bu 40 iş gününün **en az 15'i üretim stajı** olmalıdır.", en: "**At least 15** of these 40 workdays must be Production Internship." }
+            - { tr: "Staj süresince işyeri, departman veya staj türü **değiştirilemez**.", en: "The workplace, department and internship type **cannot be changed** during the internship." }
         blocks:
           - kind: p
             text:
@@ -86,6 +93,12 @@ sections:
       - anchor: { tr: 2-staj-zorunluluk-belgesi, en: 2-compulsory-internship-letter }
         title: { tr: 2. Staj Zorunluluk Belgesi, en: 2. Compulsory Internship Letter }
         src: surec/index.md:56 · surec/index.en.md:58
+        step:
+          when: { tr: "Şirket isterse", en: "If the company asks" }
+          who: { tr: "Şirkete verilir", en: "Given to the company" }
+          full: true
+          gist:
+            - { tr: "Şirket, stajın zorunlu olduğunu gösteren bir belge isterse aşağıdaki hazır imzalı belgeyi veriniz.", en: "If the company asks for proof that the internship is compulsory, provide the pre-signed letter below." }
         blocks:
           - kind: p
             text:
@@ -103,11 +116,19 @@ sections:
       - anchor: { tr: 3-sigorta-ve-devlet-katks-ek-1, en: 3-insurance-and-government-contribution-ek-1 }
         title: { tr: 3. Sigorta ve Devlet Katkısı (EK-1), en: 3. Insurance and Government Contribution (EK-1) }
         src: surec/index.md:64 · surec/index.en.md:66
+        step:
+          when: { tr: "Stajdan en erken 1 hafta, en geç 2 gün önce", en: "No earlier than 1 week and no later than 2 days before the start" }
+          who: { tr: "Staj koordinatörüne: [{coordinatorEmail}](mailto:{coordinatorEmail})", en: "To the internship coordinator: [{coordinatorEmail}](mailto:{coordinatorEmail})" }
+          gist:
+            - { tr: "EK-1'i doldurunuz, **şirkete imzalatınız** ve PDF olarak (1 MB'tan küçük) e-postayla gönderiniz.", en: "Complete the EK-1, **have the company sign it** and email it as a PDF (under 1 MB)." }
+            - { tr: "En geç gönderim günü hafta sonuna veya resmî tatile denk gelirse formu bu günden önceki son iş gününe kadar gönderiniz.", en: "If the latest sending day falls on a weekend or a public holiday, send the form by the last workday before it." }
+            - { tr: "{accounting}'nin **onay e-postası gelmeden** staja başlamayınız.", en: "Do not start the internship **before the confirmation email** from {accounting} arrives." }
+            - { tr: "EK-1'i gönderdikten sonra staj tarihleri, ciddi sağlık sorunları dışında **değiştirilemez**.", en: "Once the EK-1 is sent, the internship dates **cannot be changed**, except for serious health reasons." }
         blocks:
           - kind: p
             text:
-              tr: "Kanun gereği tüm stajyerler, staj süresince iş kazası ve meslek hastalıklarına karşı **Boğaziçi Üniversitesi tarafından sigortalanır**. **Sigorta girişiniz EK-1 ile yapılır**; şirket **staj ücretine devlet katkısı** talep ediyorsa aynı form bu süreci de kapsar. Bu durumda teslim formunda istenecek şu bilgileri **stajınız sürerken** şirketten alınız: işletmenin vergi dairesine kayıtlı tam adı (unvanı), vergi kimlik numarası, SGK işyeri sicil numarası, IBAN ve çalışan personel sayısı."
-              en: "By law, all interns are **insured by Boğaziçi University** against occupational accidents and occupational diseases during the internship. **Your insurance registration is made with the EK-1**; if the company claims a **government contribution towards your internship pay**, the same form covers that process as well. In that case, **while your internship is still going on**, get from the company the details that the submission form will ask for: the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN and number of employees."
+              tr: "Kanun gereği tüm stajyerler, staj süresince iş kazası ve meslek hastalıklarına karşı **Boğaziçi Üniversitesi tarafından sigortalanır**. **Sigorta girişiniz EK-1 ile yapılır**; şirket **staj ücretine devlet katkısı** talep ediyorsa aynı form bu süreci de kapsar."
+              en: "By law, all interns are **insured by Boğaziçi University** against occupational accidents and occupational diseases during the internship. **Your insurance registration is made with the EK-1**; if the company claims a **government contribution towards your internship pay**, the same form covers that process as well."
             src: surec/index.md:66 · surec/index.en.md:68
           - kind: files
             items:
@@ -162,6 +183,16 @@ sections:
                     src: new — REVIEW-05 B-18, maintainer-confirmed previous-workday rule (D-99)
           - kind: callout
             tone: note
+            title: { tr: Şirket Devlet Katkısı Talep Ediyorsa, en: If the Company Claims the Government Contribution }
+            src: new
+            blocks:
+              - kind: p
+                text:
+                  tr: "Teslim formunda istenecek şu bilgileri **stajınız sürerken** şirketten alınız: işletmenin vergi dairesine kayıtlı tam adı (unvanı), vergi kimlik numarası, SGK işyeri sicil numarası, IBAN ve çalışan personel sayısı."
+                  en: "**While your internship is still going on**, get from the company the details that the submission form will ask for: the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN and number of employees."
+                src: new
+          - kind: callout
+            tone: note
             title: { tr: Şirketin Kendi Sigortası, en: Company Insurance }
             src: surec/index.md:91 · surec/index.en.md:93
             blocks:
@@ -184,6 +215,10 @@ sections:
           - icon: calendar-clock
             title: { tr: "1. Çizelgeyi Her Gün Doldurun", en: "1. Fill In the Timetable Every Day" }
             src: surec/index.md:104 · surec/index.en.md:105
+            step:
+              when: { tr: "Her iş günü", en: "Every workday" }
+              gist:
+                - { tr: "Çizelge, raporun zorunlu bölümüdür. Her iş günü için bir satır yazınız: [Staj Timetable Şablonu](doc:Internship-Timetable.docx).", en: "The timetable is a required section of the report. Write one row for every workday: [Internship Timetable Template](doc:Internship-Timetable.docx)." }
             blocks:
               - kind: p
                 text:
@@ -216,6 +251,10 @@ sections:
           - icon: file-pen-line
             title: { tr: "2. Rapor İçeriğini Baştan Biriktirin", en: "2. Collect Report Material Early" }
             src: surec/index.md:118 · surec/index.en.md:119
+            step:
+              when: { tr: "Staj boyunca", en: "Throughout the internship" }
+              gist:
+                - { tr: "Süreç notlarını, verileri ve kullandığınız **EM araçlarını** kaydediniz; raporun ana bölümü bunlardan oluşur.", en: "Record process notes, data and the **IE tools** you use; the main body of the report is built from them." }
             blocks:
               - kind: p
                 text:
@@ -230,6 +269,11 @@ sections:
           - icon: calendar-days
             title: { tr: "3. Cumartesi Çalışmasını Belgeleyin", en: "3. Document Saturday Work" }
             src: surec/index.md:128 · surec/index.en.md:129
+            step:
+              when: { tr: "Cumartesi çalıştıysanız", en: "If you worked on Saturdays" }
+              who: { tr: "Şirketten alınır", en: "Obtained from the company" }
+              gist:
+                - { tr: "İmzalı veya kaşeli bir **Cumartesi Yazısı** alınız; bu yazı olmadan o günler sayılmaz.", en: "Get a signed or stamped **Saturday Work Letter**; without it, those days do not count." }
             blocks:
               - kind: p
                 text:
@@ -244,6 +288,11 @@ sections:
           - icon: shield-check
             title: { tr: "4. Tamamlama Belgesini Önceden İsteyin", en: "4. Request the Completion Document Early" }
             src: surec/index.md:137 · surec/index.en.md:139
+            step:
+              when: { tr: "Şirketten ayrılmadan önce", en: "Before you leave the company" }
+              who: { tr: "Şirketten alınır", en: "Obtained from the company" }
+              gist:
+                - { tr: "Sigortanız EK-1 ile başlatıldıysa **staj tamamlama belgesini** şirketten ayrılmadan isteyiniz.", en: "If your insurance was started with the EK-1, request the **completion document** before you leave." }
             blocks:
               - kind: p
                 text:
@@ -269,6 +318,12 @@ sections:
       - anchor: { tr: 1-hesap-islerine-teslim-edilecekler, en: 1-documents-for-the-department-of-accounting-affairs }
         title: { tr: "1. {accounting}'ne Teslim Edilecek Belge", en: "1. Document for {accounting}" }
         src: surec/index.md:158 · surec/index.en.md:162
+        step:
+          when: { tr: "Staj bitince", en: "When the internship ends" }
+          who: { tr: "{accounting}'ne: [{accountingEmail}](mailto:{accountingEmail})", en: "To {accounting}: [{accountingEmail}](mailto:{accountingEmail})" }
+          gist:
+            - { tr: "Sigortanız EK-1 ile başlatıldıysa şirketten aldığınız **staj tamamlama belgesini** e-postayla gönderiniz.", en: "If your insurance was started with the EK-1, email the **completion document** you got from the company." }
+            - { tr: "Göndermezseniz sigortanız kapanmaz ve **başka bir zorunlu staj yapamazsınız**.", en: "If you do not, your insurance is not closed and **you cannot do another compulsory internship**." }
         blocks:
           - kind: p
             text:
@@ -312,6 +367,14 @@ sections:
       - anchor: { tr: 2-staj-asistanlarna-teslim-edilecekler, en: 2-documents-for-the-internship-assistants }
         title: { tr: 2. Staj Asistanlarına Teslim Edilecek Belgeler, en: 2. Documents for the Internship Assistants }
         src: surec/index.md:183 · surec/index.en.md:187
+        step:
+          when: { tr: "{deadline} tarihine kadar", en: "By {deadline}" }
+          who: { tr: "Online: [Belge Teslimi](page:teslim)", en: "Online: [Document Submission](page:teslim)" }
+          due: true
+          gist:
+            - { tr: "**Herkes:** Staj Raporu, imzalı ve kaşeli Staj Sicil Formu, Öğrenci Staj Anketi", en: "**Everyone:** Internship Report, signed and stamped Trainee Evaluation Form, Student Internship Survey" }
+            - { tr: "**Cumartesi çalıştıysanız:** Cumartesi Yazısı", en: "**If you worked on Saturdays:** Saturday Work Letter" }
+            - { tr: "**Şirket devlet katkısı talep ediyorsa:** ödeme dekontu veya bordro ile staj koordinatörünün imzaladığı EK-1", en: "**If the company claims the government contribution:** payment receipt or payslip, and the EK-1 signed by the internship coordinator" }
         blocks:
           - kind: callout
             tone: danger
@@ -356,8 +419,8 @@ sections:
                 ordered: true
                 items:
                   - text:
-                      tr: "**Ödeme dekontu veya bordro** ve **EK-1**: şirket stajyere ödeme yaptıysa **ve** bu ücret için **devlet katkısı** talep ediyorsa, dekont veya bordrodan **biri** ile **staj koordinatörü {coordinatorName} tarafından imzalanmış EK-1** birlikte yüklenir; yalnızca şirketin imzaladığı nüsha yeterli değildir. Bu durumda teslim formu, şirketten alacağınız devlet katkısı bilgilerini (işletmenin vergi dairesine kayıtlı tam adı, vergi kimlik numarası, SGK işyeri sicil numarası, IBAN, çalışan personel sayısı) ayrı bir adımda ister; kamu kurumlarında ve yurt dışında yapılan stajlarda devlet katkısı uygulanmaz. Dekont veya bordroda öğrencinin ve şirketin bilgileri yer almalıdır."
-                      en: "**Payment receipt or payslip** and **EK-1**: if the company paid the intern **and** claims the **government contribution** for that pay, **one** of the receipt or payslip is uploaded together with **the EK-1 signed by the internship coordinator, {coordinatorName}**; a copy signed only by the company is not enough. In this case, the submission form asks in a separate step for the government contribution details you get from the company (the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN, number of employees); the government contribution does not apply to internships at public institutions or abroad. The receipt or payslip must show the student's and the company's details."
+                      tr: "**Ödeme dekontu veya bordro** ve **EK-1**: şirket stajyere ödeme yaptıysa **ve** bu ücret için **devlet katkısı** talep ediyorsa, dekont veya bordrodan **biri** ile **staj koordinatörü {coordinatorName} tarafından imzalanmış EK-1** birlikte yüklenir; yalnızca şirketin imzaladığı nüsha yeterli değildir. Dekont veya bordroda öğrencinin ve şirketin bilgileri yer almalıdır. Kamu kurumlarında ve yurt dışında yapılan stajlarda devlet katkısı uygulanmaz. Formda istenecek şirket bilgileri: [Sigorta ve Devlet Katkısı](#3-sigorta-ve-devlet-katks-ek-1)."
+                      en: "**Payment receipt or payslip** and **EK-1**: if the company paid the intern **and** claims the **government contribution** for that pay, **one** of the receipt or payslip is uploaded together with **the EK-1 signed by the internship coordinator, {coordinatorName}**; a copy signed only by the company is not enough. The receipt or payslip must show the student's and the company's details. The government contribution does not apply to internships at public institutions or abroad. Company details the form asks for: [Insurance and Government Contribution](#3-insurance-and-government-contribution-ek-1)."
                     src: surec/index.md:208 · surec/index.en.md:212
                   - text:
                       tr: "**Cumartesi Yazısı**: cumartesi günleri çalışıldıysa, şirketin bu günlerde de çalışıldığını gösteren **imzalı veya kaşeli yazısı**."

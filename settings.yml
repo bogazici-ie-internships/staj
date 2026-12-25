@@ -98,30 +98,24 @@ sonuclar:
 #
 
 # --- Strip range (homepage visual timeline) ---------------------
-# The strip shows the span between these two dates and generates the month labels itself.
-# CURRENTLY: a plain calendar year (January–December 2027). The range can be
-# extended as much as desired (main.py positions partial months correctly too), but spanning two academic years
-# makes the list longer and harder to read — deliberately kept to a single year.
-# Calendar rows OUTSIDE this range NEVER appear.
-# Geometry is calculated in main.py (test: python3 main.py).
-serit_baslangic: "1 Ocak 2027"
-serit_bitis: "31 Aralık 2027"
-# staj_durum (colors both the strip AND the list below):
-#   kapali  -> academic term, internship CANNOT be done (Spring, Fall)     → dark blue
-#   kosullu -> Summer School; internship can be done if you are not taking courses  → light blue (hatched)
+# The strip shows the span between these two dates and generates the month labels itself. Calendar rows OUTSIDE this
+# range NEVER appear. CURRENTLY: from the first day of the winter internship to the end of Fall 2027 classes, so each
+# internship period is shown whole. Geometry: src/lib/calendar.ts.
+# The periods in which an internship IS possible have no field: src/lib/calendar-windows.ts takes the gaps between the
+# "kapali" terms below, and donem.staj_baslangic / staj_bitis for the current campaign.
+serit_baslangic: "12 Aralık 2026"
+serit_bitis: "10 Aralık 2027"
+# staj_durum (places the row on the strip AND in the list below):
+#   kapali  -> academic term, internship CANNOT be done (Spring, Fall)     → pale, hatched
+#   kosullu -> Summer School; internship can be done if you are not taking courses  → teal, hatched
 # If the field is absent altogether, the row is not a TERM (e.g. a submission marker).
-#
-# The list below rows ONLY academic terms and the submission marker. No separate row is
-# opened for "internship possible" windows (a deliberate choice in main.py);
-# that information lives in the strip and the .staj-takvim__lead sentence on the homepage.
 #
 # Term end dates are the LAST DAY OF CLASSES ("Derslerin son günü" in the
 # registrar's calendar), not the last final exam: an internship may start the
 # day after classes end. Keep in step with the Grader's term configuration.
 #   Spring 2027: classes end Apr 22 → April 22, 2027
 # Fall 2027 is an estimate until the 2027–2028 calendar is published (tahmini: true, and its notu says so); update both then.
-# baslik values must be UNIQUE — yearbar.js matches the highlight via baslik (data-key)
-# ; two rows with the same name will highlight each other incorrectly.
+# baslik values must be UNIQUE: the strip and the list are matched by name.
 takvim:
   - {
       baslangic: "18 Ocak 2027",
@@ -179,6 +173,6 @@ takvim:
 #   kapatilamaz: false
 # Published with the Winter 2027 release; the 22 January date follows the Faculty Board decision 2026/32.
 duyuru:
-  mesaj: "İyi yıllar! 2027 Kış dönemi staj tarihleri güncellendi; stajınızı en geç 22 Ocak'ta tamamlayabilirsiniz. Teslim ve belgelerle ilgili bilgiler [Belge Teslimi](page:teslim) sayfasındadır."
-  mesaj_en: "Happy New Year! The Winter 2027 internship dates have been updated; you may complete your internship by 22 January. Submission details and the required documents are on the [Document Submission](page:teslim) page."
+  mesaj: "İyi yıllar! Kış stajı 22 Ocak'a kadar tamamlanabilir. [Belge Teslimi](page:teslim)"
+  mesaj_en: "Happy New Year! Winter internships may be completed until 22 January. [Document Submission](page:teslim)"
   bitis: "2027-01-15 23:59"

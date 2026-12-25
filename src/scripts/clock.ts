@@ -80,7 +80,7 @@ function tick() {
   if (submitted) { updateToday(Date.now()); return; } const now = Date.now(); updateStrip(now); updateToday(now); }
 tick();
 scrollStripToToday();
-// The chip's width depends on the web font, and the strip's width (above its 860 px minimum) on the window.
+// The chip's width depends on the web font, and the strip's width (above its 1070 px minimum) on the window.
 document.fonts?.ready.then(placeTodayChips);
 let resizeFrame = 0;
 addEventListener("resize", () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(placeTodayChips); });

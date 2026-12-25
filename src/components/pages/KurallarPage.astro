@@ -78,7 +78,7 @@ const railLinks = sections.map((s) => ({ href: `#${s.anchor[lang]}`, label: t(s.
             )}
             {s.pull && <p class="pull" aria-hidden="true">{t(s.pull, lang)}</p>}
             {s.callout && (
-              <aside class={`callout callout--${s.callout.kind}`} aria-label={t(s.callout.title, lang)}>
+              <aside id={s.callout.kind === "deadline" ? (lang === "en" ? "late-submission" : "gec-teslim") : undefined} class={`callout callout--${s.callout.kind}`} aria-label={t(s.callout.title, lang)}>
                 <p class="callout__title"><Icon name={s.callout.kind === "deadline" ? "triangle-alert" : "info"} size={22} />{t(s.callout.title, lang)}</p>
                 <p set:html={md(t(s.callout.body, lang), lang)} />
               </aside>

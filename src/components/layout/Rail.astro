@@ -12,8 +12,8 @@ import { settings } from "../../lib/settings";
 import type { Lang } from "../../lib/dates";
 import "../../styles/layout.css";
 export interface RailLink { href: string; label: string; n?: string }
-interface Props { lang: Lang; links: RailLink[]; phoneHidden?: boolean; facts?: boolean; factsTitle?: string }
-const { lang, links, phoneHidden = false, facts = true, factsTitle } = Astro.props;
+interface Props { lang: Lang; links: RailLink[]; phoneHidden?: boolean; factsTitle?: string }
+const { lang, links, phoneHidden = false, factsTitle } = Astro.props;
 const L = (await copy("layout")).rail;
 ---
 <aside class={`rail${phoneHidden ? " rail--wide-only" : ""}`} aria-label={t(L.toggle, lang)}>
@@ -29,9 +29,9 @@ const L = (await copy("layout")).rail;
           {links.map((l) => <li><a href={l.href}>{l.n && <span class="num rail__n" aria-hidden="true">{l.n}</span>}<span>{l.n && <span class="visually-hidden">{l.n}. </span>}<Fragment set:html={md(l.label, lang)} /></span></a></li>)}
         </ol>
       </nav>
-      {facts && (
+      {factsTitle && (
         <section class="rail__box" aria-labelledby="rail-facts">
-          <h2 class="rail__h" id="rail-facts">{factsTitle ?? t(L.facts, lang)}</h2>
+          <h2 class="rail__h" id="rail-facts">{factsTitle}</h2>
           <slot name="facts" />
         </section>
       )}

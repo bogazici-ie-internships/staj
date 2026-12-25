@@ -58,13 +58,6 @@
 .rail__help { border: 1px solid var(--rule-strong); background: var(--surface); padding: 12px 14px; }
 .rail__help a { font-weight: 700; display: inline-block; padding-block: 4px; }
 .rail__mail { overflow-wrap: anywhere; }
-.rail__facts { display: grid; gap: 10px; margin: 0; }
-.rail__facts > div { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
-.rail__facts dt { font-weight: 800; }
-.rail__facts dt a { text-decoration: none; }
-.rail__facts dt a:hover { text-decoration: underline; }
-.rail__facts dd { margin: 0; color: var(--ink-2); }
-.rail__facts dd a { font-weight: 700; }
 .rail__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .rail__search { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .rail__search:hover { border-color: var(--ink); }
