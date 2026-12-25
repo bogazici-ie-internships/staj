@@ -1,0 +1,67 @@
+---
+// The report's sections as small page drawings in page order, each linking to its section (Rapor). The pages are the
+// sections of rapor.yaml with a `sketch`; the texts are its `outline`.
+import type { Section, SKETCHES } from "../../content/schemas/docs";
+import { t } from "../../lib/content";
+import { md } from "../../lib/inline-md";
+import type { Lang } from "../../lib/dates";
+type Pair = { tr: string; en: string };
+interface Props { sections: Section[]; text: { title: Pair; text: Pair; main: Pair; optional: Pair }; lang: Lang }
+const { sections, text, lang } = Astro.props;
+/** d = heading line, l = text lines, f = filled bars. */
+const DRAW: Record<(typeof SKETCHES)[number], { d: string; l: string; f?: string }> = {
+  cover: { d: "M20 40h50M28 50h34", l: "M30 78h30M34 86h22" },
+  text: { d: "M12 16h36", l: "M12 30h66M12 39h66M12 48h58M12 62h66M12 71h66M12 80h40" },
+  contents: { d: "M12 16h36", l: "M12 32h48M72 32h6M12 44h40M72 44h6M12 56h52M72 56h6M12 68h36M72 68h6M12 80h46M72 80h6" },
+  table: { d: "M12 16h36", l: "M12 28h66v74H12zM12 40h66M12 52h66M12 64h66M12 76h66M12 88h66M26 28v74M58 28v74M68 28v74" },
+  chart: { d: "M12 16h36", l: "M12 28h66M12 36h54M35 50h20v12H35zM45 62v10M20 82V72h50v10M10 82h20v12H10zM35 82h20v12H35zM60 82h20v12H60z" },
+  main: { d: "M12 16h44", l: "M12 28h66M12 36h66M12 44h48M12 92h66M12 100h40", f: "M16 82V68h10v14zM32 82V60h10v22zM48 82V54h10v28zM64 82V62h10v20z" },
+  figure: { d: "M12 16h36", l: "M12 30h66v38H12zM12 60l16-14 14 8 16-16 20 12M12 80h66M12 88h50" },
+};
+// The first group is the required part of the report, the second is added when needed.
+const pages = sections.flatMap((s, g) => (s.sections ?? []).flatMap((x) => x.sketch
+  ? [{ id: t(x.anchor, lang), title: t(x.title, lang).replace(/^\d+\.\s+/, ""), optional: g > 0, sketch: x.sketch }] : []));
+---
+<nav class="ri" aria-labelledby="ri-h">
+  <h2 id="ri-h" class="ri__h">{t(text.title, lang)}</h2>
+  <p class="ri__p" set:html={md(t(text.text, lang), lang)} />
+  <ol role="list">
+    {pages.map((x, i) => { const D = DRAW[x.sketch]; return (
+      <li class={x.optional ? "is-opt" : x.sketch === "main" ? "is-main" : undefined}>
+        <a href={`#${x.id}`}>
+          <svg viewBox="0 0 90 118" aria-hidden="true"><rect class="pg" x="1" y="1" width="88" height="116" /><path class="hd" d={D.d} /><path class="ln" d={D.l} />{D.f && <path class="fl" d={D.f} />}</svg>
+          <span class="ri__n mono">{i + 1}</span><span class="ri__t" set:html={md(x.title, lang).replaceAll("/", (m, at, all) => (all[at - 1] === "<" ? m : "/<wbr>"))} />
+          {x.optional && <span class="ri__o">{t(text.optional, lang)}</span>}
+          {x.sketch === "main" && <span class="ri__o">{t(text.main, lang)}</span>}
+        </a>
+      </li>
+    ); })}
+  </ol>
+</nav>
+<style>
+  .ri { font-family: var(--font-ui); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding-bottom: var(--space-4); }
+  .ri__h { font-family: var(--font-editorial); font-weight: 600; font-size: clamp(28px, 3vw, 40px); line-height: 1.05; }
+  .ri__p { font-size: 17px; color: var(--ink-2); line-height: 1.5; }
+  .ri ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 20px; padding-top: 12px; }
+  .ri a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: baseline; text-decoration: none; font-size: 15px; line-height: 1.25; }
+  .ri svg { grid-column: 1 / -1; width: 100%; max-width: 130px; margin-bottom: 8px; transition: transform var(--dur-short) var(--ease); }
+  .ri .pg { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+  .ri .hd { stroke: var(--ink); stroke-width: 5; fill: none; }
+  .ri .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+  .ri .fl { fill: var(--primary); }
+  .ri .is-opt .pg { stroke-dasharray: 5 4; fill: none; }
+  .ri .is-main .pg { stroke: var(--primary); stroke-width: 4; x: 2px; y: 2px; width: 86px; height: 114px; }
+  .ri a:hover svg { transform: translateY(-3px); }
+  .ri a:hover .ri__t { text-decoration: underline; }
+  .ri__n { font-weight: 700; font-size: 14px; color: var(--accent-text); }
+  .ri__t { font-weight: 700; overflow-wrap: anywhere; }
+  .ri__o { grid-column: 2; font-size: 14px; color: var(--ink-2); }
+  @media (max-width: 600px) {
+    /* Phones: a small page with its name beside it, one readable column. */
+    .ri ol { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .ri li { border-top: 1px solid var(--rule); }
+    .ri a { grid-template-columns: 34px 1.5rem minmax(0, 1fr); align-items: center; min-height: 58px; padding-block: 6px; font-size: 16px; }
+    .ri svg { grid-column: 1; grid-row: 1 / span 2; margin: 0; }
+    .ri__n { grid-column: 2; } .ri__t, .ri__o { grid-column: 3; }
+  }
+</style>

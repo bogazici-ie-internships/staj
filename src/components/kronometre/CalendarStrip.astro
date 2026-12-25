@@ -1,0 +1,189 @@
+---
+// The calendar puts the periods in which an internship IS possible first: solid blocks on the strip, the first group of
+// the list. Terms are pale hatched blocks. The strip is a picture with a visually hidden summary (its marks are
+// aria-hidden); the list below it is the accessible truth.
+// Geometry: src/lib/calendar.ts (= main.py, golden-tested). Open periods: src/lib/calendar-windows.ts.
+import { settings, site, stripYearLabel } from "../../lib/settings";
+import { AY_KISA_EN, AY_KISA_TR, dayIndex, longDate, longDateTime, longRange, shortDate, type Lang, type Ymd } from "../../lib/dates";
+import { isoYmd } from "../../lib/calendar-today";
+import { nowStates, openWindows } from "../../lib/calendar-windows";
+import { t } from "../../lib/content";
+import Icon from "../../icons/Icon.astro";
+interface Props { lang: Lang; text: any }
+const { lang, text } = Astro.props;
+const S = site.serit[lang];
+const total = dayIndex(site.stripEnd) - dayIndex(site.stripStart) + 1;
+const pct = (n: number) => Math.max(0, Math.min(100, (n / total) * 100));
+const left = (d: Ymd) => pct(dayIndex(d) - dayIndex(site.stripStart));
+const right = (d: Ymd) => pct(dayIndex(d) - dayIndex(site.stripStart) + 1);
+const short = (d: Ymd) => `${d.d} ${(lang === "en" ? AY_KISA_EN : AY_KISA_TR)[d.m - 1]}`;
+const months: { label: string; left: number; width: number }[] = [];
+// Equal-width columns are a lie for 28-day February; use the real day span.
+for (let y = site.stripStart.y, m = site.stripStart.m; y * 100 + m <= site.stripEnd.y * 100 + site.stripEnd.m;) {
+  const next = m === 12 ? { y: y + 1, m: 1, d: 1 } : { y, m: m + 1, d: 1 };
+  const a = left({ y, m, d: 1 }), b = left(next);
+  months.push({ label: (lang === "en" ? AY_KISA_EN : AY_KISA_TR)[m - 1], left: a, width: b - a });
+  ({ y, m } = next);
+}
+
+// Terms with their dates, and the open periods between them.
+const terms = site.terms.flatMap((q) => (q.start && q.end ? [{ start: q.start, end: q.end, est: !!q.row.tahmini, durum: q.row.staj_durum }] : []));
+const closed = terms.filter((q) => q.durum === "kapali"), cond = terms.filter((q) => q.durum === "kosullu");
+const cs = isoYmd(settings.donem.staj_baslangic), ce = isoYmd(settings.donem.staj_bitis);
+const open = openWindows(closed, cs && ce ? { start: cs, end: ce } : null, { start: site.stripStart, end: site.stripEnd }).map((o) => ({ ...o,
+  name: t(text.windows[o.season], lang), range: longRange(lang, o.start, o.end),
+  note: o.intoTerm ? t(text.intoTerm, lang) : o.est ? t(text.estimatedEnd, lang) : "" }));
+
+// List rows of the terms and the deadline (settings.yml › takvim). A row's note takes the verdict's place and repeats it
+// ("Staj yapılamaz. Tarihler …"); the group's heading already shows the verdict, so that part is for screen readers only.
+const nameOf = (r: any) => (lang === "en" ? r.baslik_en : r.baslik) || r.baslik;
+const rows = S.liste.map((x) => {
+  const term = site.terms.find((q) => nameOf(q.row) === x.ad);
+  const verdict = x.tur === "teslim" ? "" : t(text.verdict[x.tur], lang);
+  const all = x.notu || verdict, said = x.tur === "kapali" && all.startsWith(verdict) ? verdict.length : 0;
+  return { ...x, all, date: term?.start && term?.end ? longRange(lang, term.start, term.end) : x.tur === "teslim" && site.deadlineMs != null ? longDateTime(lang, site.deadlineMs) : x.aralik,
+    said: all.slice(0, said), note: all.slice(said).replace(/^\.?\s*/, ""), est: x.tur === "kapali" && !!term?.row.tahmini };
+});
+const of = (tur: string) => rows.filter((r) => r.tur === tur);
+const late = site.closesMs != null && site.graceDays > 0 ? { name: t(text.lateRow, lang), date: t(text.lateUntil, lang).replace("{closes}", longDateTime(lang, site.closesMs)), note: t(text.lateVerdict, lang) } : null;
+
+// Screen-reader summary of the strip, in the words of the list below.
+const year = stripYearLabel();
+const aria = `${t(text.aria, lang)} ${year}: ` + [...open.map((o) => `${o.name} ${o.range} (${t(text.groups.open, lang)})`), ...rows.map((r) => `${r.ad} ${r.date}${r.all ? ` (${r.all})` : ""}`)].join("; ");
+// Today's answer in one sentence, picked in the browser (Türkiye day).
+const says = nowStates(open, closed, cond).map((s) => ({ from: s.from, to: s.to, ok: s.kind === "campaign" || s.kind === "open",
+  text: t(text.now[s.kind === "closed" && !s.next ? "closedLast" : s.kind], lang).replace("{until}", s.until ? longDate(lang, s.until) : "").replace("{next}", s.next ? longDate(lang, s.next) : "") }));
+---
+{/* data-nosnippet (MkDocs b36bbaa): Google shows the meta description, not these dates run together. */}
+<div class="cal" data-nosnippet>
+  <p class="cal__now" data-cal-now={JSON.stringify(says)} hidden><span class="cal__now-mark"><Icon name="check" size={20} /></span><span data-cal-now-text></span></p>
+  <div class="cal__scroll" data-strip-scroll tabindex="0" role="region" aria-label={t(text.scrollHint, lang)}>
+    <div class="cal__inner" data-today-track data-start={S.bas_iso} data-end={S.bit_iso}>
+      <p class="visually-hidden">{aria}</p>
+      <span class="cal__year mono" aria-hidden="true">{year}</span>
+      <div class="cal__months" aria-hidden="true">
+        {months.map((mo) => <span style={`left:${mo.left}%;width:${mo.width}%`}>{mo.label}</span>)}
+      </div>
+      <div class="cal__track">
+        {months.slice(1).map((mo) => <i class="cal__rule" style={`left:${mo.left}%`} aria-hidden="true"></i>)}
+        {S.bloklar.map((b) => { const row = rows.find((r) => r.ad === b.anahtar); return (
+          <span class={`cal__seg cal__seg--${b.kategori}${row?.est ? " cal__seg--est" : ""}`} style={`left:${b.sol}%;width:${b.genislik}%`} title={row?.est ? row.all : undefined} aria-hidden="true">
+            <span class="cal__seg-label">{b.anahtar}</span>
+            {b.kategori === "block" && <span class="cal__seg-sub">{t(text.verdict.kapali, lang)}</span>}
+          </span>
+        ); })}
+        {open.map((o) => (
+          <span class={`cal__open cal__open--${o.season}`} style={`left:${left(o.start)}%;width:${right(o.end) - left(o.start)}%`} aria-hidden="true">
+            <span class="cal__open-label">{o.name}</span><span class="cal__open-dates mono">{short(o.start)} – {short(o.end)}</span>
+          </span>
+        ))}
+        {S.isaretler.map((m) => (
+          <>
+            <span class="cal__mark" style={`left:${m.sol}%`} aria-hidden="true"></span>
+            <span class="cal__mark-chip chip chip--signal" style={`left:${m.sol}%`} aria-hidden="true">{t(text.deadlineChip, lang)} {shortDate(lang, site.lock!.date)}</span>
+          </>
+        ))}
+        <span class="cal__today" data-today hidden aria-hidden="true"><span class="chip chip--ink">{t(text.today, lang)}</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="cal__list">
+    <section aria-labelledby="cal-open">
+      <h3 id="cal-open" class="cal__h"><i class="sw sw--open" aria-hidden="true"></i>{t(text.groups.open, lang)}</h3>
+      <ul role="list">
+        {open.map((o) => <li class="cal__row cal__row--open"><p class="cal__name">{o.name}</p><p class="cal__date">{o.range}</p>{o.note && <p class="cal__verdict">{o.note}</p>}</li>)}
+        {of("kosullu").map((r) => <li class="cal__row cal__row--kosullu"><p class="cal__name"><i class="sw sw--cond" aria-hidden="true"></i>{r.ad}</p><p class="cal__date">{r.date}</p><p class="cal__verdict">{r.all}</p></li>)}
+      </ul>
+    </section>
+    <section aria-labelledby="cal-closed">
+      <h3 id="cal-closed" class="cal__h"><i class="sw sw--closed" aria-hidden="true"></i>{t(text.groups.closed, lang)}</h3>
+      <ul role="list">
+        {of("kapali").map((r) => <li class="cal__row cal__row--kapali"><p class="cal__name">{r.ad}</p><p class="cal__date">{r.date}</p><p class={`cal__verdict${r.note ? "" : " visually-hidden"}`}>{r.said && r.note ? <><span class="visually-hidden">{r.said}. </span>{r.note}</> : r.all}</p></li>)}
+      </ul>
+    </section>
+    {(of("teslim").length > 0 || late) && (
+      <section aria-labelledby="cal-deadline">
+        <h3 id="cal-deadline" class="cal__h"><i class="sw sw--mark" aria-hidden="true"></i>{t(text.groups.deadline, lang)}</h3>
+        <ul role="list">
+          {of("teslim").map((r) => <li class="cal__row cal__row--teslim"><p class="cal__name">{r.ad}</p><p class="cal__date">{r.date}</p></li>)}
+          {late && <li class="cal__row cal__row--late"><p class="cal__name">{late.name}</p><p class="cal__date">{late.date}</p><p class="cal__verdict">{late.note}</p></li>}
+        </ul>
+      </section>
+    )}
+  </div>
+</div>
+<script>
+  // The sentence above the strip: the Türkiye day against the ranges in data-cal-now, again after midnight (a tab left
+  // open). Outside every range, and without JavaScript, the line stays hidden.
+  import { iso, trYmd } from "../../lib/dates";
+  const el = document.querySelector<HTMLElement>("[data-cal-now]");
+  if (el) {
+    const says = JSON.parse(el.dataset.calNow!) as { from: string; to: string; ok: boolean; text: string }[];
+    const show = () => {
+      const day = iso(trYmd(Date.now())), s = says.find((x) => x.from <= day && day <= x.to);
+      el.hidden = !s;
+      if (!s) return;
+      el.querySelector("[data-cal-now-text]")!.textContent = s.text;
+      el.toggleAttribute("data-ok", s.ok);
+    };
+    show();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) show(); });
+  }
+</script>
+<style>
+  .cal { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .cal__now { display: flex; gap: 12px; align-items: center; font-size: var(--step-1); font-weight: 700; line-height: 1.3; }
+  .cal__now[hidden], .cal__now:not([data-ok]) .cal__now-mark { display: none; }
+  .cal__now-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: var(--primary); color: var(--on-primary); }
+  .cal__scroll { overflow-x: auto; border: var(--border-strong); background: var(--surface); scrollbar-width: thin; }
+  .cal__scroll:focus-visible { outline-offset: 2px; }
+  .cal__inner { position: relative; min-width: 1070px; }
+  /* The year sits on its own line at the top-left; the month labels take the line below it. */
+  .cal__months { position: relative; height: 54px; border-bottom: 1px solid var(--rule-strong); font-family: var(--font-mono); font-size: var(--text-small); color: var(--muted); }
+  .cal__months span { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; padding: 0 0 10px 10px; border-left: 1px solid var(--rule); white-space: nowrap; }
+  .cal__year { position: absolute; z-index: 1; top: 7px; left: 10px; font-size: var(--text-small); font-weight: 700; line-height: 1.2; color: var(--ink-2); }
+  .cal__months span:first-child { border-left: 0; }
+  /* isolation: the z-indexes below order the marks inside the strip only (never above the page's fixed bars). */
+  .cal__track { position: relative; height: 176px; isolation: isolate; }
+  .cal__rule { position: absolute; inset-block: 0; width: 1px; background: var(--rule); }
+  .cal__seg, .cal__open { position: absolute; bottom: 36px; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; line-height: 1.2; overflow: hidden; }
+  .cal__seg--block { top: 74px; align-items: flex-end; justify-content: flex-end; font-size: 13px; color: var(--ink-2); border-block: 1px solid var(--muted); background: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 7px), var(--surface); }
+  .cal__seg-label, .cal__seg-sub { background: var(--surface); padding-inline: 4px; white-space: nowrap; }
+  .cal__seg-label { font-size: 15px; font-weight: 700; }
+  /* An estimated term: a dashed line inside the block, clear of its name. */
+  .cal__seg--est { outline: 2px dashed var(--muted); outline-offset: -6px; }
+  .cal__seg--cond { z-index: 2; top: 100px; padding: 0; align-items: center; justify-content: center; color: var(--ink); border: 2px solid var(--conditional); background: repeating-linear-gradient(135deg, var(--conditional) 0 2px, transparent 2px 9px), var(--surface); }
+  .cal__seg--cond .cal__seg-label { font-size: 13px; padding-block: 2px; }
+  .cal__open { z-index: 1; top: 40px; background: var(--primary); color: var(--on-primary); font-size: 13px; }
+  .cal__open-dates { white-space: nowrap; }
+  .cal__open-label { font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: 22px; }
+  .cal__open--winter { padding-inline: 10px 4px; }
+  .cal__open--winter .cal__open-label { font-size: 19px; }
+  .cal__open--winter .cal__open-dates { font-size: 12px; letter-spacing: -0.02em; }
+  .cal__mark { position: absolute; z-index: 2; inset-block: 0; width: 3px; margin-left: -1px; background: var(--signal); }
+  .cal__mark-chip { position: absolute; z-index: 3; top: 8px; margin-left: 8px; }
+  /* The dashed line runs behind the open blocks and the chips, so it never crosses their text. */
+  .cal__today { position: absolute; z-index: 0; inset-block: 0; left: var(--x, 0); border-left: 2px dashed var(--ink); }
+  .cal__today .chip { position: absolute; bottom: 6px; right: 6px; }
+  /* Near the strip's start the chip goes right of its line, where the scroll box cannot cut it off (clock.ts sets it). */
+  .cal__today[data-flip] .chip { right: auto; left: 6px; }
+  .cal__today[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-today-ready] .cal__today { animation: today-in 320ms var(--ease) both; }
+    @keyframes today-in { from { transform: translateY(6px); } }
+  }
+  .cal__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5) var(--space-6); }
+  @media print { .cal__open { background: none; color: var(--ink); border: 1.5px solid var(--ink); } }   /* browsers print no backgrounds */
+  @media (min-width: 901px) { .cal__list { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr); } }
+  .cal__h { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; padding-bottom: 10px; border-bottom: var(--border-strong); }
+  .sw { width: 16px; height: 16px; flex: none; }
+  .sw--open { background: var(--primary); }
+  .sw--closed { border: 1px solid var(--muted); background: repeating-linear-gradient(135deg, var(--muted) 0 1px, transparent 1px 4px); }
+  .sw--cond { border: 2px solid var(--conditional); background: repeating-linear-gradient(135deg, var(--conditional) 0 2px, transparent 2px 6px); }
+  .sw--mark { background: var(--signal); }
+  .cal__row { padding-block: 12px; border-bottom: 1px solid var(--rule); }
+  .cal__name { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .cal__date { font-size: 17px; }
+  .cal__verdict { font-size: 15px; color: var(--ink-2); }
+  .cal__row--teslim .cal__date { color: var(--signal-text); font-weight: 700; }
+</style>
