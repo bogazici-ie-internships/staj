@@ -74,10 +74,10 @@ block when it is no longer needed.
 
 ### Publish the results list
 
-The Sonuçlar page shows the results list, Data Store's "All Internships" report, from
-`public/internships/All_Internships.pdf`: an embedded viewer on desktop, an "open" button on phones.
-"Son güncelleme" is the time the file was committed. On a `main` checkout that is up to date with GitHub, with
-`../Data Store` next to this folder:
+The Sonuçlar page looks a student number up in the results list, Data Store's "All Internships" report, from
+`public/internships/All_Internships.pdf`, and links to the whole PDF. The site build reads the records from the PDF
+(`src/lib/results-parse.mjs`) and shows the date printed in it. On a `main` checkout that is up to date with GitHub,
+with `../Data Store` next to this folder:
 
 ```bash
 npm run results:publish                    # Data Store generates the PDF, the script checks it and commits it
@@ -85,8 +85,9 @@ git push origin main                       # publishes it (about 5 minutes)
 ```
 
 The script runs `reports/generate_report.py --out public/internships/All_Internships.pdf` in Data Store (with its
-`.venv` and default `report_config.yaml`; set `DATA_STORE_DIR` if Data Store is elsewhere), checks the PDF, prints
-its size and page count and commits only that file; it never pushes. `-- --no-commit` generates and checks only.
+`.venv` and default `report_config.yaml`; set `DATA_STORE_DIR` if Data Store is elsewhere), reads the PDF
+with the site's own reader, prints its size and record counts and commits only that file; it never pushes. `-- --no-commit` generates and checks only.
+If the report's layout has changed, the script stops before committing; update `results-parse.mjs` and its tests first.
 **Manual alternative:** copy `All_Internships.pdf` into `public/internships/`, commit it and push.
 For a one-line remark under the file (e.g. that late submissions follow), fill `settings.yml › sonuclar.not` and
 `not_en`. When results come out (on average within so many days after the deadline) is `sonuclar.ilan_gun`. A published file stays in the repository's history; publish only the final list.

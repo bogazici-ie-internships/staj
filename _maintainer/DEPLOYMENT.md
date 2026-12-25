@@ -404,8 +404,9 @@ Do not put a test **secret** on the production portal.
 
 ## 5. Publishing the results list
 
-The Sonuçlar page shows `public/internships/All_Internships.pdf`, Data
-Store's "All Internships" report. The one way to publish it is
+The Sonuçlar page looks student numbers up in
+`public/internships/All_Internships.pdf`, Data Store's "All Internships"
+report, and links to it. The one way to publish it is
 `npm run results:publish` on an up-to-date `main`, then `git push origin main`
 (QUICKSTART.md, "Publish the results list"); the manual alternative is to copy
 the PDF there, commit and push.
@@ -413,9 +414,14 @@ the PDF there, commit and push.
 - The file is public on the site and stays in the repository's history.
   Removing it later from history would need a rewrite of `main`, which is
   not done here; publish only the final list.
-- "Son güncelleme" on the page is the file's commit time. The workflows
-  check out the full history (`fetch-depth: 0`) for this; without it the
-  build falls back to the file time and logs a warning.
+- The build reads the records from the PDF (`src/lib/results-parse.mjs`) into
+  `/internships/results.json`, which exists only in the build output; never
+  commit it. The reader is strict: if the report's layout changes, the build
+  stops and the live site stays as it was. `results:publish` runs the same
+  reader, so this shows up before the commit.
+- The date on the page is the one printed in the list. The file's commit time
+  only versions the links (`?v=`), so the workflows check out the full history
+  (`fetch-depth: 0`).
 - At the term rollover nothing changes here: publish the report again when
   the new results are in.
 

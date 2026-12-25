@@ -12,7 +12,8 @@ Read first: `README.md` (commands, gates, where each text lives), `_maintainer/Q
 - All student-facing text is typed YAML in `src/content/**`; every text is a `{ tr, en }` pair. Dates, links and the
   announcement band live in `settings.yml` (single source of truth). Docs and code comments are in English.
 - Results PDF: `public/internships/All_Internships.pdf` (Data Store's "All Internships" report), published with
-  `npm run results:publish` (commits the PDF only, does not push).
+  `npm run results:publish` (commits the PDF only, does not push). The build reads it into
+  `/internships/results.json` for the lookup on Sonuçlar; that file is build output, never commit it.
 
 ## Submission portal
 - The portal is a Google Apps Script web app. Its source (`_maintainer/Code.gs`) is not in this repo and must never

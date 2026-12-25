@@ -8,7 +8,7 @@
 //   - the documents and public assets answer 200; sitemap.xml lists every old page; robots.txt points to it;
 //   - each page has its OG image, and the image answers 200;
 //   - the search index loads and a search returns results;
-//   - Sonuçlar: the results PDF answers 200 as application/pdf at its ?v= URL (or the page says none is out yet);
+//   - Sonuçlar: the results PDF answers 200 as application/pdf at its ?v= URL and the lookup answers (or the page says none is out yet);
 //   - Teslim shows the expected phase (closed after the late window);
 //   - no console errors (requests to Google — portal, reCAPTCHA — are blocked here and not counted).
 // Nothing is submitted: the Apps Script portal is never contacted.
@@ -48,10 +48,7 @@ await page.clock.install({ time: new Date(at) });
 const consoleErrors = [];
 page.on("console", (m) => { if (m.type() === "error" && !blocked.test(m.text()) && !blocked.test(m.location()?.url || "")) consoleErrors.push(`${page.url()}: ${m.text()}`); });
 page.on("pageerror", (e) => consoleErrors.push(`${page.url()}: ${e.message}`));
-// The embedded results PDF (RESULTS-01) is handed to the PDF viewer, which headless Chromium cancels; the file itself
-// is checked below (200, application/pdf).
-const embeddedPdf = /\/staj\/internships\/[^/?]+\.pdf(\?|$)/;
-page.on("requestfailed", (r) => { if (!blocked.test(r.url()) && !embeddedPdf.test(r.url())) consoleErrors.push(`${page.url()}: request failed ${r.url()}`); });
+page.on("requestfailed", (r) => { if (!blocked.test(r.url())) consoleErrors.push(`${page.url()}: request failed ${r.url()}`); });
 
 // Pages, anchors, OG.
 for (const [rel, old] of Object.entries(INV.pages)) {
@@ -91,6 +88,15 @@ for (const lang of ["tr", "en"]) {
     ok(/^\/staj\/internships\/All_Internships\.pdf\?v=\d+$/.test(href || ""), `sonuclar (${lang}): unexpected results link ${href}`);
     const r = await ctx.request.get(base + (href || "").replace(/^\/staj\//, ""));
     ok(r.status() === 200 && /^application\/pdf/.test(r.headers()["content-type"] || ""), `sonuclar (${lang}): ${href} HTTP ${r.status()} ${r.headers()["content-type"]}`);
+    // The lookup's data (RESULTS-02): counts only, never a student number in the output.
+    const src = await page.locator("[data-results]").getAttribute("data-src");
+    const d = await ctx.request.get(base + (src || "").replace(/^\/staj\//, ""));
+    const n = d.ok() ? Object.keys((await d.json()).students ?? {}).length : 0;
+    ok(n > 0, `sonuclar (${lang}): lookup data HTTP ${d.status()}, ${n} students`);
+    // A number no one has: the whole path works (fetch, search, answer) without showing anyone's result.
+    await page.locator("#results-no").fill("0000000000");
+    await page.locator("#results-no").press("Enter");
+    ok(await page.locator("[data-results-out] .results__err").filter({ hasText: /listede yok|not on the list/ }).waitFor({ timeout: 8000 }).then(() => true, () => false), `sonuclar (${lang}): the lookup does not answer`);
   } else ok(await page.locator(".results__empty").isVisible(), `sonuclar (${lang}): empty state not shown`);
 }
 // Teslim phase.

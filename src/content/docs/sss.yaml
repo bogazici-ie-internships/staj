@@ -446,8 +446,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: Sonuç listesi [Sonuçlar](page:sonuclar) sayfasında PDF olarak yayımlanır.
-                  en: The results list is published as a PDF on the [Results](page:sonuclar) page.
+                  tr: Sonuç listesi [Sonuçlar](page:sonuclar) sayfasında yayımlanır; öğrenci numaranızla kendi sonucunuzu görebilir veya tüm listeyi PDF olarak açabilirsiniz.
+                  en: The results list is published on the [Results](page:sonuclar) page; you can view your own result with your student number or open the full list as a PDF.
                 src: sss.md:248 · sss.en.md:271
           - anchor: { tr: sonuc-zamani, en: when-results }
             q: { tr: Sonuçlar ne zaman açıklanır?, en: When are results announced? }

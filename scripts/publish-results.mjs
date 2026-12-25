@@ -3,14 +3,15 @@
 //   npm run results:publish -- --no-commit   generate and check only
 // 1. runs Data Store's generator in ../Data Store (or DATA_STORE_DIR) with its own .venv, DB settings and its
 //    default report_config.yaml:  reports/generate_report.py --out public/internships/All_Internships.pdf
-// 2. checks the result is a real, non-empty PDF and prints its size and page count;
+// 2. reads it with the same parser as the site build and prints its size, page count and record counts;
 // 3. commits only that file on an up-to-date main. Pushing is left to you: it redeploys the site, and the page
-//    shows the commit time as "Son güncelleme".
+//    shows the date printed in the list.
 // Manual alternative: copy the PDF into public/internships/ under the same name and commit it.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseResults } from "../src/lib/results-parse.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -50,13 +51,10 @@ if (!existsSync(out) || statSync(out).mtimeMs === before) fail(`Data Store finis
 
 const bytes = readFileSync(out);
 if (bytes.length === 0 || bytes.subarray(0, 5).toString("latin1") !== "%PDF-") fail(`${file} is not a PDF.`);
-let pages;
-try {
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pages = (await getDocument({ data: new Uint8Array(bytes), disableFontFace: true, isEvalSupported: false, verbosity: 0 }).promise).numPages;
-} catch (e) { fail(`${file} could not be read as a PDF: ${e.message}`); }
-if (!pages) fail(`${file} has no pages.`);
-console.log(`OK  ${relative(ROOT, out)} · ${Math.max(1, Math.round(bytes.length / 1024))} KB · ${pages} page${pages === 1 ? "" : "s"}`);
+// The same strict reader the site build uses: a layout it does not know is reported here, before anything is committed.
+let list;
+try { list = await parseResults(bytes); } catch (e) { fail(`${file} is not in the expected layout, so the site could not be built with it: ${e.message}`); }
+console.log(`OK  ${relative(ROOT, out)} · ${Math.max(1, Math.round(bytes.length / 1024))} KB · ${list.pages} page${list.pages === 1 ? "" : "s"} · ${Object.keys(list.students).length} students, ${list.rows} internships · list date ${list.date}`);
 
 if (!commit) { console.log("Not committed (--no-commit)."); process.exit(0); }
 const rel = relative(ROOT, out);

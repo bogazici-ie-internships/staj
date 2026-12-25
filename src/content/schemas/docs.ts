@@ -10,6 +10,11 @@ const Anchor = z.object({ tr: z.string().regex(/^[a-z0-9-]+$/), en: z.string().r
 /** Provenance: "<tr file>:<line> · <en file>:<line>" on main (coverage report). "new" = added text, explained in the report. */
 const Src = z.string().regex(/^(new( — .+)?|[\w/.-]+\.md:\d+ · [\w/.-]+\.md:\d+)$/);
 
+/** Labels of the results lookup (Sonuçlar); src/components/docs/Results.astro uses them. */
+export const RESULTS_LABELS = ["field", "hint", "show", "loading", "total", "days", "day1", "summer", "winter", "it", "general", "production",
+  "invalid", "missing", "missingHelp", "failed", "listDate", "open", "newTab", "empty"] as const;
+export type ResultsLabel = (typeof RESULTS_LABELS)[number];
+
 export type Block =
   | { kind: "p"; text: { tr: string; en: string }; src: string }
   | { kind: "list"; ordered?: boolean; items: { text: { tr: string; en: string }; src: string; blocks?: Block[] }[] }
@@ -20,8 +25,7 @@ export type Block =
   | { kind: "qa"; items: { anchor: { tr: string; en: string }; q: { tr: string; en: string }; src: string; blocks: Block[] }[] }
   | { kind: "doctable"; src: string; head: Record<"name" | "purpose" | "when" | "signer" | "format" | "download", { tr: string; en: string }>; groups: { anchor: { tr: string; en: string }; title: { tr: string; en: string }; when?: false; src: string; rows: { doc: string; name: { tr: string; en: string }; purpose: { tr: string; en: string }; signer?: { tr: string; en: string }; signerSrc?: string; src: string }[] }[] }
   | { kind: "action"; label: { tr: string; en: string }; href: string; src: string }
-  | { kind: "results"; src: string; scope: { tr: string; en: string }; open: { tr: string; en: string }; newTab: { tr: string; en: string };
-      updated: { tr: string; en: string }; viewer: { tr: string; en: string }; empty: { tr: string; en: string } }
+  | ({ kind: "results"; src: string } & Record<ResultsLabel, { tr: string; en: string }>)
   | { kind: "contacts"; src: string; primary: { role: { tr: string; en: string }; name: { tr: string; en: string }; note: { tr: string; en: string } };
       mail: { src: string }; people: { src: string }; coordinator: { role: { tr: string; en: string }; note: { tr: string; en: string }; src: string } };
 
@@ -42,9 +46,9 @@ export const Block: z.ZodType<Block> = z.lazy(() => z.discriminatedUnion("kind",
       signerSrc: z.string().regex(/^([\w/.-]+\.md:\d+( · [\w/.-]+\.md:\d+)*|maintainer: .+)$/).optional(), src: Src }).strict()).min(1) }).strict()).min(1) }).strict(),
   /** A button-styled link; href is "link:<settings.yml baglantilar key>" or a page:/doc: target. */
   z.object({ kind: z.literal("action"), label: L, href: z.string().regex(/^(link:\w+|page:[\w#-]+|doc:[\w.-]+)$/), src: Src }).strict(),
-  /** Sonuçlar (RESULTS-01): the All Internships PDF from public/internships (src/lib/results.ts); only the labels
-   *  live here. Placeholder: {time} in `updated`. Open only, no download button (maintainer, RESULTS-01). */
-  z.object({ kind: z.literal("results"), src: Src, scope: L, open: L, newTab: L, updated: L, viewer: L, empty: L }).strict(),
+  /** Sonuçlar (RESULTS-01, RESULTS-02): the lookup by student number over the list in public/internships
+   *  (src/lib/results.ts); only the labels live here. Placeholders: {date} in `listDate`, {n} in `days`. */
+  z.object({ kind: z.literal("results"), src: Src, ...(Object.fromEntries(RESULTS_LABELS.map((k) => [k, L])) as Record<ResultsLabel, typeof L>) }).strict(),
   /** İletişim people: names and addresses come from settings.yml (iletisim.*); only the labels live here. */
   z.object({ kind: z.literal("contacts"), src: Src,
     primary: z.object({ role: L, name: L, note: L }).strict(), mail: z.object({ src: Src }).strict(), people: z.object({ src: Src }).strict(),
