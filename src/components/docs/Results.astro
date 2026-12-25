@@ -1,0 +1,106 @@
+---
+// Sonuçlar › Sonuç Listesi (RESULTS-02): a student number in, that student's internships out, on the page itself. The
+// records come from the published PDF (src/lib/results.ts) and are fetched with the first query, not with the page.
+// The number stays in the browser: it is not in the address, not sent anywhere and not tracked. The whole list is one
+// link away and is all that is left without JavaScript. No file → one line.
+import Icon from "../../icons/Icon.astro";
+import { RESULTS_LABELS, type ResultsLabel } from "../../content/schemas/docs";
+import { t } from "../../lib/content";
+import type { Lang } from "../../lib/dates";
+import { listDate, readResults, resultsData, resultsDataHref, resultsHref } from "../../lib/results";
+import { settings } from "../../lib/settings";
+interface Props { labels: Record<ResultsLabel, { tr: string; en: string }>; lang: Lang }
+const { labels, lang } = Astro.props;
+const L = Object.fromEntries(RESULTS_LABELS.map((k) => [k, t(labels[k], lang)])) as Record<ResultsLabel, string>;
+const file = readResults();
+const data = await resultsData();
+const note = lang === "en" ? settings.sonuclar.not_en : settings.sonuclar.not;
+const [datePre, datePost = ""] = L.listDate.split("{date}");
+---
+<div class="results" data-results={file ? "file" : "empty"} data-src={file && resultsDataHref(file)} data-labels={file && JSON.stringify(L)}>
+  {file && data ? (
+    <div class="results__card">
+      <form class="results__form" data-results-form novalidate hidden>
+        <label for="results-no">{L.field}</label>
+        <div class="results__row">
+          <input id="results-no" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="results-hint" />
+          <button class="btn btn--primary" type="submit">{L.show}</button>
+        </div>
+        <p class="results__hint" id="results-hint">{L.hint}</p>
+      </form>
+      <div class="results__out" id="results-out" data-results-out aria-live="polite"></div>
+      {note && <p class="results__remark">{note}</p>}
+      <div class="results__meta">
+        <p class="results__date">{datePre}<time datetime={data.date}>{listDate(data, lang)}</time>{datePost}</p>
+        <p><a href={resultsHref(file)} target="_blank" rel="noopener" data-results-open>{L.open}<span class="visually-hidden"> ({L.newTab})</span><Icon name="arrow-up-right" size={18} /></a></p>
+      </div>
+    </div>
+  ) : (
+    <p class="results__empty">{L.empty}</p>
+  )}
+</div>
+
+<script>
+  import type { ResultsLabel } from "../../content/schemas/docs";
+  import type { ResultRow } from "../../lib/results-parse.mjs";
+  type Students = Record<string, ResultRow[]>;
+
+  const el = (tag: string, cls: string, text = "", lang = "") => {
+    const n = document.createElement(tag);
+    n.className = cls; n.textContent = text; if (lang) n.lang = lang;
+    return n;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-results="file"]')) {
+    const L = JSON.parse(root.dataset.labels!) as Record<ResultsLabel, string>;
+    const form = root.querySelector<HTMLFormElement>("[data-results-form]")!;
+    const input = form.querySelector("input")!, out = root.querySelector<HTMLElement>("[data-results-out]")!;
+    const days = (n: number) => (n === 1 ? L.day1 : L.days.replace("{n}", String(n)));
+
+    let students: Promise<Students> | null = null;
+    const load = () => (students ??= fetch(root.dataset.src!)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((d: { students: Students }) => d.students)
+      .catch((e) => { students = null; throw e; }));   // the next query tries again
+
+    const item = (term: string, type: string, n: number, note = "", total = false) => {
+      const li = el("li", `results__item${total ? " results__item--total" : ""}`);
+      li.append(el("span", "results__term", term), " ");
+      if (type) li.append(el("span", "results__type", type), " ");
+      li.append(el("span", "results__days", days(n)));
+      if (note) li.append(" ", el("span", "results__note", note, "en"));   // as printed in the list, always English
+      return li;
+    };
+    const show = (id: string, rows: ResultRow[]) => {
+      const list = el("ul", "results__list");
+      list.setAttribute("role", "list");
+      for (const [year, season, type, n, note] of rows) list.append(item(`${year} ${L[season]}`, L[type], n, note));
+      if (rows.length > 1) list.append(item(L.total, "", rows.reduce((a, r) => a + r[3], 0), "", true));
+      out.replaceChildren(el("h3", "results__id", id), list);
+    };
+
+    let query = 0;
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const id = input.value.replace(/\s/g, ""), mine = ++query, ok = /^\d{10}$/.test(id);
+      input.removeAttribute("aria-invalid");
+      input.setAttribute("aria-describedby", ok ? "results-hint" : "results-hint results-out");
+      if (!ok) {
+        input.setAttribute("aria-invalid", "true");
+        out.replaceChildren(el("p", "results__err", L.invalid));
+        input.focus();
+        return;
+      }
+      const wait = setTimeout(() => { if (mine === query) out.replaceChildren(el("p", "results__hint", L.loading)); }, 200);
+      try {
+        const all = await load();
+        if (mine !== query) return;
+        if (Object.hasOwn(all, id)) show(id, all[id]);
+        else out.replaceChildren(el("p", "results__err", L.missing), el("p", "", L.missingHelp));
+      } catch {
+        if (mine === query) out.replaceChildren(el("p", "results__err", L.failed));
+      } finally { clearTimeout(wait); }
+    });
+    form.hidden = false;
+  }
+</script>
