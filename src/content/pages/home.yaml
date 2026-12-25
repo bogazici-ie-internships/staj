@@ -77,6 +77,8 @@ calendar:
   verdict:
     kapali: { tr: "Staj yapılamaz", en: "Internship not permitted" }
     kosullu: { tr: "Ders almıyorsanız staj yapılabilir", en: "Permitted if you are not taking courses" }
+  # In the narrow Summer School block of the strip; the condition itself is in the list below it.
+  condShort: { tr: "Koşullu", en: "Conditional" }
 process:
   index: { tr: "03 — Süreç", en: "03 — Process" }
   title: { tr: "Staj Süreci", en: "Internship Process" }

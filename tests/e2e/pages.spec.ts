@@ -166,6 +166,26 @@ test("takvim: açık dönemlerin adı ve tarihi şeritte kesilmez (TR/EN)", asyn
   }
 });
 
+// Summer School is a term like the others: same height, and its text stays inside the block and clear of the summer period's.
+test("takvim: Yaz Okulu bloğu diğer dönemlerle aynı boyda, metni bloğa sığar (TR/EN)", async ({ page }) => {
+  for (const w of [320, 768, 1024, 1440]) for (const rel of ["", "en/"]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page, rel);
+    await page.evaluate(() => document.fonts.ready);
+    const m = await page.evaluate(() => {
+      const box = (e: Element) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      const text = (e: Element) => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      return { segs: [...document.querySelectorAll(".cal__seg")].map((s) => ({ ...box(s), cond: s.classList.contains("cal__seg--cond"), texts: [...s.children].map(text) })),
+        open: [...document.querySelectorAll(".cal__open > *")].map(text) };
+    });
+    expect(new Set(m.segs.map((s) => `${Math.round(s.t)}-${Math.round(s.b)}`)).size, `/${rel} ${w}px: dönem blokları aynı boyda`).toBe(1);
+    for (const s of m.segs.filter((x) => x.cond)) {
+      for (const x of s.texts) expect(x.l >= s.l && x.r <= s.r && x.t >= s.t && x.b <= s.b, `/${rel} ${w}px: metin blokta`).toBe(true);
+      expect(m.open.some((o) => o.r > s.l && o.l < s.r && o.b > s.t && o.t < s.b), `/${rel} ${w}px: açık dönemin yazısını örtmez`).toBe(false);
+    }
+  }
+});
+
 // The Google Calendar link: the deadline of settings.yml as a UTC instant; gone once the deadline has passed.
 test("ana sayfa: Google Takvim bağlantısı son teslim anını taşır; süre geçince görünmez (TR/EN)", async ({ page }) => {
   for (const rel of ["", "en/"]) {

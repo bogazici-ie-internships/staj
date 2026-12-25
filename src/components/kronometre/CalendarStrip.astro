@@ -69,7 +69,7 @@ const says = nowStates(open, closed, cond).map((s) => ({ from: s.from, to: s.to,
         {S.bloklar.map((b) => { const row = rows.find((r) => r.ad === b.anahtar); return (
           <span class={`cal__seg cal__seg--${b.kategori}${row?.est ? " cal__seg--est" : ""}`} style={`left:${b.sol}%;width:${b.genislik}%`} title={row?.est ? row.all : undefined} aria-hidden="true">
             <span class="cal__seg-label">{b.anahtar}</span>
-            {b.kategori === "block" && <span class="cal__seg-sub">{t(text.verdict.kapali, lang)}</span>}
+            <span class="cal__seg-sub">{t(b.kategori === "block" ? text.verdict.kapali : text.condShort, lang)}</span>
           </span>
         ); })}
         {open.map((o) => (
@@ -147,13 +147,16 @@ const says = nowStates(open, closed, cond).map((s) => ({ from: s.from, to: s.to,
   .cal__track { position: relative; height: 176px; isolation: isolate; }
   .cal__rule { position: absolute; inset-block: 0; width: 1px; background: var(--rule); }
   .cal__seg, .cal__open { position: absolute; bottom: 36px; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; line-height: 1.2; overflow: hidden; }
-  .cal__seg--block { top: 74px; align-items: flex-end; justify-content: flex-end; font-size: 13px; color: var(--ink-2); border-block: 1px solid var(--muted); background: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 7px), var(--surface); }
+  /* Every term has the same height and layout, Summer School too (maintainer request); only its colour differs. */
+  .cal__seg { top: 66px; align-items: flex-end; justify-content: flex-end; font-size: 13px; }
+  .cal__seg--block { color: var(--ink-2); border-block: 1px solid var(--muted); background: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 7px), var(--surface); }
   .cal__seg-label, .cal__seg-sub { background: var(--surface); padding-inline: 4px; white-space: nowrap; }
   .cal__seg-label { font-size: 15px; font-weight: 700; }
   /* An estimated term: a dashed line inside the block, clear of its name. */
   .cal__seg--est { outline: 2px dashed var(--muted); outline-offset: -6px; }
-  .cal__seg--cond { z-index: 2; top: 100px; padding: 0; align-items: center; justify-content: center; color: var(--ink); border: 2px solid var(--conditional); background: repeating-linear-gradient(135deg, var(--conditional) 0 2px, transparent 2px 9px), var(--surface); }
-  .cal__seg--cond .cal__seg-label { font-size: 13px; padding-block: 2px; }
+  .cal__seg--cond { z-index: 2; padding: 8px 4px; color: var(--ink); border: 2px solid var(--conditional); background: repeating-linear-gradient(135deg, var(--conditional) 0 2px, transparent 2px 9px), var(--surface); }
+  .cal__seg--cond .cal__seg-label { font-size: 14px; padding-inline: 2px; }   /* "Summer School" in the narrowest strip */
+  .cal__seg--cond .cal__seg-sub { padding-inline: 2px; }
   .cal__open { z-index: 1; top: 40px; background: var(--primary); color: var(--on-primary); font-size: 13px; }
   .cal__open-dates { white-space: nowrap; }
   .cal__open-label { font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: 22px; }

@@ -92,6 +92,7 @@ const home = defineCollection({
       groups: z.object({ open: L, closed: L, deadline: L }).strict(), intoTerm: L, estimatedEnd: L,
       now: z.object({ campaign: L, open: L, cond: L, closed: L, closedLast: L }).strict(),
       verdict: z.object({ kapali: L, kosullu: L }).strict(),
+      condShort: L,
     }).strict(),
     process: z.object({
       index: L, title: L, more: L,
