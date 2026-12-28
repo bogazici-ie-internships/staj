@@ -1,0 +1,20 @@
+name: Denetim (pull request)
+
+# main'e açılan her pull request'te deploy.yml ile aynı denetim ve testler (checks.yml), yayın olmadan
+# (UPDATE-07, D-141). Sır kullanılmaz.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: ./.github/workflows/checks.yml

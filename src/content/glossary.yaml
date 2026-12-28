@@ -1,0 +1,12 @@
+# Terms defined where they appear (margin notes on Gazete pages, <dfn> in flows).
+# Principle: define EK-1, Sicil Formu, SGK where they appear.
+- id: ek1
+  term: { tr: "EK-1", en: "EK-1" }
+  definition:
+    tr: "Staj öncesinde sigorta girişi için doldurulan form; şirkete imzalatılarak staj koordinatörüne iletilir. Şirket devlet katkısı talep ediyorsa aynı form bu süreci de kapsar ve teslimde formun staj koordinatörü {coordinatorName} tarafından imzalanmış nüshası yüklenir."
+    en: "The form completed before the internship so that the University can register your insurance; it is signed by the company and sent to the internship coordinator. If the company claims the government contribution, the same form covers that process as well, and the copy signed by the internship coordinator, {coordinatorName}, is uploaded with the submission."
+- id: sicil
+  term: { tr: "Staj Sicil Formu", en: "Trainee Evaluation Form" }
+  definition:
+    tr: Şirketin stajınızı değerlendirdiği, imzalı ve kaşeli form.
+    en: The signed and stamped form in which the company evaluates your internship.
