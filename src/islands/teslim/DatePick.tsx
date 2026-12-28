@@ -1,8 +1,8 @@
 // The calendar beside a date's three boxes on the Devlet Katkısı step (maintainer, 2026-11-28). The boxes stay: typing
-// still works and they are what the checks read. The "Takvimden seç" button (Submission.tsx) opens this month view in
+// still works and they are what the checks read. The "Takvimden seç" button (RefundFields.tsx) opens this month view in
 // the page's language (Monday first), at the day contract.ts › datePickRange() gives, offering only the days the checks
 // accept; picking a day fills all three boxes (the caller) and closes it, focus back on the button. Escape or a click
-// outside closes it unchanged. Its own chunk, fetched when the step opens and rendered only once loaded (Submission.tsx):
+// outside closes it unchanged. Its own chunk, fetched when the step opens and rendered only once loaded (useRefund.ts):
 // most students never see the step, and the date library is most of this chunk.
 import { parseDate } from "@internationalized/date";
 import type { RefObject } from "react";

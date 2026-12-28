@@ -123,7 +123,7 @@ const teslim = defineCollection({
       eyebrow: L, title: L, lead: L, deadline: L, lateRule: L, required: L, situational: L, multiple: L, limits: L,
       exceptionsTitle: L, exceptions: z.array(L).length(2), ek1Note: L, start: L, forms: L, refundInfo: L, refundShort: L, dekontShort: L, ek1Short: L,
     }).strict(),
-    /** Keyed by step id (Submission.tsx › FlowStep); the flow shows katki only with the reimbursement situation. */
+    /** Keyed by step id (islands/teslim/model.ts › FlowStep); the flow shows katki only with the reimbursement situation. */
     steps: z.object({ kimlik: L, katki: L, belgeler: L, kontrol: L }).strict(), stepOf: L, back: L, next: L,
     /** Devlet Katkısı (3308) step: one label and hint per field of contract.ts › RefundField. */
     refund: z.object({

@@ -2,10 +2,12 @@
 // stay closed on a production build away from localhost.
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { DAY, DEADLINE, GRACE_DAYS, HOUR, SITE, mount, open } from "./helpers";
+import { DAY, DEADLINE, GRACE_DAYS, HOUR, SAMPLE, SITE, flow, mount, open } from "./helpers";
 import { STATES } from "../states/states";
 
 // The main build's own clock stands in for the review builds: open, 6 h into the late window, after it closed.
+/** The built script(s) whose file name starts so. */
+const chunk = (name: string) => readdirSync(`${SITE}/_astro`).filter((f) => f.startsWith(`${name}.`)).map((f) => readFileSync(`${SITE}/_astro/${f}`, "utf8")).join("");
 const AT = { main: DEADLINE - 2 * DAY - 18 * HOUR, late: DEADLINE + 6 * HOUR, closed: DEADLINE + (GRACE_DAYS + 1) * DAY };
 
 for (const s of STATES) test(`durum ${s.id}: ${s.rel || "/"} (${s.build})`, async ({ page }) => {
@@ -31,6 +33,20 @@ test("üretim derlemesi: LAN adresinden ?preview= çalışmaz, yerel adreste ça
   await expect(page.locator(".suf-prep")).toBeVisible();
   await expect(page.locator("#suf-done")).toHaveCount(0);
   // The LAN allowance is compiled out of a real-portal build entirely.
-  const js = readdirSync(`${SITE}/_astro`).filter((f) => f.startsWith("Submission")).map((f) => readFileSync(`${SITE}/_astro/${f}`, "utf8")).join("");
-  expect(js).not.toContain("192");
+  expect(chunk("Submission") + chunk("preview")).not.toContain("192");
+});
+
+// The previews and their sample identity are their own chunk, fetched only for a ?preview= the page may show.
+test("öğrenciye önizleme kodu ve örnek kimlik inmez", async ({ page }) => {
+  expect(chunk("preview")).toContain(SAMPLE.email);
+  expect(chunk("Submission")).not.toContain(SAMPLE.email);
+  const asked: string[] = [];
+  page.on("request", (r) => { if (/\/_astro\/preview\./.test(r.url())) asked.push(r.url()); });
+  await open(page, "teslim/", { at: AT.main });
+  await flow.start(page);
+  await expect(page.locator("#suf-name")).toBeVisible();
+  expect(asked).toEqual([]);
+  await open(page, "teslim/?preview=kontrol", { at: AT.main });
+  await expect(page.locator("#suf-submit")).toBeVisible();
+  expect(asked).toHaveLength(1);
 });

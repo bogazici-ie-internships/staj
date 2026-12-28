@@ -1,4 +1,4 @@
-// The calendar beside the date boxes on the Devlet Katkısı step (maintainer, 2026-11-28; Submission.tsx, DatePick.tsx):
+// The calendar beside the date boxes on the Devlet Katkısı step (maintainer, 2026-11-28; RefundFields.tsx, DatePick.tsx):
 //  - the three boxes stay (typing works as before); "Takvimden seç" opens a month view in the page's language,
 //    Monday first, at the term's internship start (or the start date, for the end) from settings.yml;
 //  - picking a day fills all three boxes, closes it and puts focus back on its button; Escape closes it unchanged;
@@ -198,7 +198,7 @@ test("takvim: düğmeye basılırken kutu hedefsiz odak kaybederse (Safari) hata
 
 test("takvim önizlemesi: girilen gün seçili, son seçilebilir gün başlangıç + 180; kapanınca odak düğmede (TR)", async ({ page }) => {
   // ?preview=katki-takvim opens the end date's calendar without a press, so React Aria has nothing to give focus back
-  // to: the button gets it from Submission.tsx (as after a press in Safari).
+  // to: the button gets it from useRefund.ts (as after a press in Safari).
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "teslim/?preview=katki-takvim");
   await expect(pop(page)).toBeVisible();

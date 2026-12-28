@@ -116,7 +116,7 @@ export function goldenFiles() {
 // --- Driving the 5-screen flow (Hazırlık → Kimlik → [Devlet Katkısı] → Belgeler → Kontrol → Makbuz) ---
 type Identity = { name?: string; sid?: string; email?: string };
 export type RefundValues = Partial<typeof SAMPLE.refund>;
-/** The Devlet Katkısı step's inputs (ids in Submission.tsx), in form order. */
+/** The Devlet Katkısı step's inputs (ids in useRefund.ts), in form order. */
 export const REFUND_INPUTS: [keyof typeof SAMPLE.refund, string][] = [["tc", "#suf-tc"], ["startD", "#suf-start"], ["startM", "#suf-start-m"],
   ["startY", "#suf-start-y"], ["endD", "#suf-end"], ["endM", "#suf-end-m"], ["endY", "#suf-end-y"], ["workdays", "#suf-days"],
   ["company", "#suf-company"], ["vkn", "#suf-vkn"], ["sgk", "#suf-sgk"], ["iban", "#suf-iban"], ["staff", "#suf-staff"], ["pay", "#suf-pay"]];
