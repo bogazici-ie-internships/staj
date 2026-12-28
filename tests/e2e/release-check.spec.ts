@@ -115,7 +115,7 @@ test("Home: one board note for the deadline and the late window; the calendar li
     await expect(notes.locator("dt").first()).toHaveText(note);
     await expect(notes.locator("dd").first()).toContainText(closes);
     await expect(page.locator(".board__table").first()).toContainText(rel ? "End of late submission" : "Geç teslim süresinin sonu");   // the row stays
-    await expect(page.locator(".cal__track .chip--signal")).toHaveCount(1);   // the deadline
+    await expect(page.locator(".cal__year .due")).toHaveCount(1);   // the deadline
     await expect(page.locator(".cal__row--late")).toContainText(row);
     await expect(page.locator(".cal__row--late .cal__date")).toContainText(longDateTime(lang, CLOSES));
   }

@@ -1,7 +1,7 @@
 // The periods in which an internship is possible, derived from settings.yml (no field of their own): the gaps between
 // the closed terms (takvim › staj_durum: kapali). The gap of the current campaign takes donem.staj_baslangic /
 // staj_bitis instead, which may reach into the next term by a Faculty Board decision.
-// Pure functions: the calendar (CalendarStrip.astro) builds from them, tests/unit/calendar-windows.test.ts checks them.
+// Pure functions: the calendar (YearCalendar.astro) builds from them, tests/unit/calendar-windows.test.ts checks them.
 import { dayIndex, fromDayIndex, iso, type Ymd } from "./dates";
 
 export interface Span { start: Ymd; end: Ymd }
@@ -14,6 +14,8 @@ export interface OpenWindow extends Span {
   /** Its end follows from a term whose dates are an estimate. */
   est: boolean;
 }
+
+const seasonOf = (start: Ymd): OpenWindow["season"] => (start.m >= 11 || start.m <= 2 ? "winter" : "summer");
 
 export function openWindows(closed: (Span & { est?: boolean })[], campaign: Span | null, strip: Span): OpenWindow[] {
   const terms = [...closed].sort((a, b) => dayIndex(a.start) - dayIndex(b.start));
@@ -30,9 +32,19 @@ export function openWindows(closed: (Span & { est?: boolean })[], campaign: Span
     // A gap cut by the strip's edge has no known start or end, so it is not named (unless it is the campaign's).
     if (!isOwn && !(g.prev && g.next)) return [];
     const start = isOwn ? campaign!.start : fromDayIndex(g.start), end = isOwn ? campaign!.end : fromDayIndex(g.end);
-    return [{ start, end, season: start.m >= 11 || start.m <= 2 ? "winter" as const : "summer" as const, campaign: isOwn,
+    return [{ start, end, season: seasonOf(start), campaign: isOwn,
       intoTerm: isOwn && !!g.next && dayIndex(end) >= dayIndex(g.next.start), est: !isOwn && !!g.next?.est }];
   });
+}
+
+/** The days after the last closed term, up to the strip's end, when no open period is known there yet: the next
+ *  internship period, whose dates are still to be announced. */
+export function upcomingWindow(open: Span[], closed: Span[], strip: Span): (Span & { season: OpenWindow["season"] }) | null {
+  if (!closed.length) return null;
+  const from = Math.max(...closed.map((c) => dayIndex(c.end))) + 1;
+  if (from > dayIndex(strip.end) || open.some((o) => dayIndex(o.end) >= from)) return null;
+  const start = fromDayIndex(from);
+  return { start, end: strip.end, season: seasonOf(start) };
 }
 
 export type NowState = { from: string; to: string; kind: "campaign" | "open" | "cond" | "closed"; until?: Ymd; next?: Ymd };

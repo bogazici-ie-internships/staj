@@ -69,7 +69,7 @@ calendar:
   # Shown only while donem.staj_bitis falls inside the next term (2026-2027), so it goes away by itself.
   intoTerm: { tr: "Yalnızca bu yıl, Bahar derslerinin ilk haftası da bu süreye dahildir.", en: "This year only, the first week of Spring classes is included." }
   estimatedEnd: { tr: "Bitiş tarihi tahminidir.", en: "The end date is an estimate." }
-  # One sentence above the strip for today ({until}, {next}: dates from settings.yml).
+  # One sentence above the months for today ({until}, {next}: dates from settings.yml).
   now:
     campaign: { tr: "Şu an staj yapılabilir. Stajınızı {until} tarihine kadar tamamlayınız.", en: "Internships are possible now. Complete your internship by {until}." }
     open: { tr: "Şu an staj yapılabilir.", en: "Internships are possible now." }
@@ -82,12 +82,11 @@ calendar:
   lateRow: { tr: "Geç Teslim Süresi", en: "Late Submission Window" }
   lateUntil: { tr: "{closes} tarihine kadar", en: "Until {closes}" }
   lateVerdict: { tr: "Her geç gün için 1 iş günü düşülür.", en: "1 workday is deducted for each late day." }
-  scrollHint: { tr: "Şeridi yana kaydırabilirsiniz; kesin tarihler aşağıdadır.", en: "You can scroll the strip sideways; the exact dates are listed below." }
   verdict:
     kapali: { tr: "Staj yapılamaz", en: "Internship not permitted" }
     kosullu: { tr: "Ders almıyorsanız staj yapılabilir", en: "Permitted if you are not taking courses" }
-  # In the narrow Summer School block of the strip; the condition itself is in the list below it.
-  condShort: { tr: "Koşullu", en: "Conditional" }
+  # After the last term, under its month: the next period, until settings.yml has its dates.
+  upcoming: { tr: "tarihi açıklanacak", en: "dates to be announced" }
 process:
   index: { tr: "03 — Süreç", en: "03 — Process" }
   title: { tr: "Staj Süreci", en: "Internship Process" }

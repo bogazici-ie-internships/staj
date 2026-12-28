@@ -88,12 +88,12 @@ const home = defineCollection({
       cta: L, addToCalendar: L, newTab: L, event: L,
     }).strict(),
     calendar: z.object({
-      index: L, title: L, lead: L, aria: L, today: L, deadlineChip: L, lateRow: L, lateUntil: L, lateVerdict: L, scrollHint: L,
+      index: L, title: L, lead: L, aria: L, today: L, deadlineChip: L, lateRow: L, lateUntil: L, lateVerdict: L,
       windows: z.object({ winter: L, summer: L }).strict(),
       groups: z.object({ open: L, closed: L, deadline: L }).strict(), intoTerm: L, estimatedEnd: L,
       now: z.object({ campaign: L, open: L, cond: L, closed: L, closedLast: L }).strict(),
       verdict: z.object({ kapali: L, kosullu: L }).strict(),
-      condShort: L,
+      upcoming: L,
     }).strict(),
     process: z.object({
       index: L, title: L, more: L,

@@ -1,9 +1,9 @@
 // Live time on static pages, minute precision, no aria-live (DESIGN.md §3):
-// the deadline strip chip and the calendar's Bugün marker. The HTML carries
+// the deadline strip chip and today's day in the calendar. The HTML carries
 // absolute dates; this only adds "how long" and "where are we now".
 import { left, leftText, phaseAt } from "../lib/phase";
 import { type Lang } from "../lib/dates";
-import { todayOnStrip } from "../lib/calendar-today";
+import { todayIndex } from "../lib/calendar-today";
 import { ui } from "../i18n/ui";
 
 function updateStrip(now: number) {
@@ -32,36 +32,12 @@ function updateStrip(now: number) {
 
 function updateToday(now: number) {
   document.querySelectorAll<HTMLElement>("[data-today-track]").forEach((track) => {
-    const marker = track.querySelector<HTMLElement>("[data-today]");
-    const at = todayOnStrip(now, track.dataset.start, track.dataset.end);
-    if (!marker || !at) return;
-    if (!at.on) { marker.hidden = true; return; }   // today is not on the strip: no Bugün mark
-    // Day precision in Turkey time, centred on today.
-    marker.style.setProperty("--x", `${at.x}%`);
-    marker.hidden = false;
-    placeTodayChip(marker);
-    track.dataset.todayReady = "true";
-  });
-}
-
-// The Bugün chip sits left of its line; in the strip's first days it would be cut off by the scroll box, so it moves
-// to the right of the line there (CalendarStrip.astro › [data-flip]). Measured in px: call after the marker is shown.
-function placeTodayChip(marker: HTMLElement) {
-  const chip = marker.querySelector<HTMLElement>(".chip");
-  marker.toggleAttribute("data-flip", !!chip && marker.offsetLeft < chip.offsetWidth + 8);
-}
-function placeTodayChips() {
-  document.querySelectorAll<HTMLElement>("[data-today]:not([hidden])").forEach(placeTodayChip);
-}
-
-function scrollStripToToday() {
-  // Phones open the scrollable strip at today, not January (as yearbar.js did).
-  document.querySelectorAll<HTMLElement>("[data-strip-scroll]").forEach((sc) => {
-    const marker = sc.querySelector<HTMLElement>("[data-today]");
-    if (!marker || marker.hidden || sc.scrollWidth <= sc.clientWidth + 1) return;
-    const x = marker.offsetLeft;
-    if (x < sc.clientWidth / 2) return;   // already in view: a few pixels' scroll would only clip the first block
-    sc.scrollLeft = x - sc.clientWidth / 3;
+    const n = todayIndex(now, track.dataset.start, track.dataset.end);
+    const day = n == null ? null : track.querySelectorAll<HTMLElement>(".mo__days > i")[n];
+    const old = track.querySelector<HTMLElement>("[data-today]");
+    if (old === (day ?? null)) return;
+    old?.removeAttribute("data-today"); old?.removeAttribute("title");
+    day?.setAttribute("data-today", ""); if (day) day.title = track.dataset.todayLabel!;
   });
 }
 
@@ -80,11 +56,6 @@ document.addEventListener("staj:submitted", () => {
 function tick() {
   if (submitted) { updateToday(Date.now()); return; } const now = Date.now(); updateStrip(now); updateToday(now); }
 tick();
-scrollStripToToday();
-// The chip's width depends on the web font, and the strip's width (above its 1070 px minimum) on the window.
-document.fonts?.ready.then(placeTodayChips);
-let resizeFrame = 0;
-addEventListener("resize", () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(placeTodayChips); });
 // Minute precision: align to the next minute boundary, then every minute.
 setTimeout(() => { tick(); setInterval(tick, 60_000); }, 60_000 - (Date.now() % 60_000) + 50);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });

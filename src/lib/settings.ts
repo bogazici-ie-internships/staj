@@ -83,8 +83,8 @@ export function loadSettings(path = resolve(process.cwd(), process.env.STAJ_SETT
   return s;
 }
 
-/** The calendar strip: the calendar year of donem.year_done, 1 January – 31 December (maintainer request). The winter
- *  period starts in the December before it, so the strip shows its January part; the list below has the full dates. */
+/** The calendar's range: the calendar year of donem.year_done, 1 January – 31 December (maintainer request). The winter
+ *  period starts in the December before it, so the calendar shows its January part; the list below has the full dates. */
 export const stripRange = (yearDone: number) => ({
   stripStart: { y: yearDone, m: 1, d: 1 } satisfies Ymd, stripEnd: { y: yearDone, m: 12, d: 31 } satisfies Ymd,
 });
@@ -127,7 +127,7 @@ export function formKey(s: Settings): string {
 export const settings = loadSettings();
 export const site = deriveSite(settings);
 
-/** The calendar strip's visible year: "2027", or "2026–2027" when the strip spans two years.
+/** The year in the calendar's summary: "2027", or "2026–2027" when the strip spans two years.
  *  From donem.year_done (stripRange). */
 export function stripYearLabel(s: Pick<Site, "stripStart" | "stripEnd"> = site): string {
   return yearRange(s.stripStart, s.stripEnd);

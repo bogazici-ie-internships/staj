@@ -1,6 +1,6 @@
 // The open internship periods derived from settings.yml (src/lib/calendar-windows.ts), on fixed dates.
 import { describe, expect, it } from "vitest";
-import { nowStates, openWindows } from "../../src/lib/calendar-windows";
+import { nowStates, openWindows, upcomingWindow } from "../../src/lib/calendar-windows";
 import { iso, type Ymd } from "../../src/lib/dates";
 
 const d = (s: string): Ymd => { const [y, m, day] = s.split("-").map(Number); return { y, m, d: day }; };
@@ -25,6 +25,20 @@ describe("openWindows", () => {
   it("no closed term or no campaign: nothing is invented", () => {
     expect(openWindows([], null, strip)).toEqual([]);
     expect(brief(openWindows([spring, fall], null, strip))).toEqual([["summer", "2027-04-23", "2027-09-19", false, false, true]]);
+  });
+});
+
+describe("upcomingWindow", () => {
+  const year = span("2027-01-01", "2027-12-31"), winter = span("2026-12-12", "2027-01-22");
+  it("the days after the last term, until their dates are known", () => {
+    const u = upcomingWindow(openWindows([spring, fall], winter, year), [spring, fall], year)!;
+    expect([u.season, iso(u.start), iso(u.end)]).toEqual(["winter", "2027-12-11", "2027-12-31"]);
+  });
+  it("none when the strip ends with the term, when the campaign is there, or without terms", () => {
+    expect(upcomingWindow([], [spring, fall], strip)).toBeNull();
+    const own = span("2027-12-11", "2028-01-15");
+    expect(upcomingWindow(openWindows([spring, fall], own, year), [spring, fall], year)).toBeNull();
+    expect(upcomingWindow([], [], year)).toBeNull();
   });
 });
 

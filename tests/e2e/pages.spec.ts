@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import YAML from "yaml";
 import { AY_KISA_EN, dayIndex, fromDayIndex, longDate, longDateTime, longRange, parseTrDate, trYmd, yearRange } from "../../src/lib/dates";
+import { isoYmd } from "../../src/lib/calendar-today";
 import { DAY, DEADLINE, HOUR, ROOT, SETTINGS, STRIP, open } from "./helpers";
 
 // Dates the page prints, derived from settings.yml (the term rolls over; the tests do not change with it).
@@ -91,43 +92,77 @@ test("pano: staj dönemi ilk satırda, durumu tarihe göre; telefonda yazıyla (
   await expect(page.locator(".hero__board .board__term")).toBeInViewport({ ratio: 1 });
 });
 
-test("takvim şeridinde Bugün işareti doğru günde", async ({ page }) => {
-  // The middle day of the strip (settings.ts › stripRange), at 12:00 TSİ: day n (0-based) of `total`.
-  const { stripStart: start, stripEnd: end } = STRIP;
-  const total = dayIndex(end) - dayIndex(start) + 1, n = Math.floor(total / 2);
-  const day = fromDayIndex(dayIndex(start) + n);
-  await open(page, "", { at: Date.UTC(day.y, day.m - 1, day.d, 9) });
-  const x = await page.locator("[data-today]").evaluate((el) => (el as HTMLElement).style.getPropertyValue("--x"));
-  // Centre of that day (2 July in a calendar-year strip: day 183 of 365 ≈ 50.0 %).
-  expect(parseFloat(x)).toBeCloseTo(((n + 0.5) / total) * 100, 1);
+const calStart = (n: number) => dayIndex(STRIP.stripStart) + n;
+const CAL_DAYS = dayIndex(STRIP.stripEnd) - dayIndex(STRIP.stripStart) + 1;
+/** 12:00 TSİ on day n (0-based) of the calendar. */
+const calNoon = (n: number) => { const d = fromDayIndex(calStart(n)); return Date.UTC(d.y, d.m - 1, d.d, 9); };
+
+// Today is the framed day of its month; it comes and goes with Türkiye midnight, and is absent outside the calendar.
+test("takvim: bugün doğru günde çerçeveli; gece yarısı yer değiştirir, takvimin dışında yok (TR/EN)", async ({ page }) => {
+  const HOME = YAML.parse(readFileSync(join(ROOT, "src/content/pages/home.yaml"), "utf8")).calendar;
+  const today = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".mo")].flatMap((m, i) =>
+    [...m.querySelectorAll<HTMLElement>("[data-today]")].map((x) => [i + 1, Number(x.textContent), x.title])));
+  const tick = async (at: number) => { await page.clock.setSystemTime(new Date(at)); await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); };
+  for (const [rel, lang] of [["", "tr"], ["en/", "en"]] as const) {
+    const on = (n: number) => { const d = fromDayIndex(calStart(n)); return [[d.m, d.d, HOME.today[lang]]]; };
+    await open(page, rel, { at: calNoon(0) - 12 * HOUR - 60e3 });   // 23:59 on the day before
+    expect(await today()).toEqual([]);
+    await tick(calNoon(0) - 12 * HOUR);
+    expect(await today()).toEqual(on(0));
+    for (const n of [50, 51, 182, CAL_DAYS - 1]) { await tick(calNoon(n)); expect(await today()).toEqual(on(n)); }
+    await tick(calNoon(CAL_DAYS - 1) + 12 * HOUR);   // 00:00 on the day after
+    expect(await today()).toEqual([]);
+  }
 });
 
-// The strip's year is visible (heading and the strip's top-left), taken from settings.ts › stripRange. A strip across
-// two years ("2026–2027") shows the range in the strip label only: the heading then has no year (no dash in a heading).
-test("takvim: yıl başlıkta ve şeridin sol üstünde görünür (TR/EN)", async ({ page }) => {
+test("takvim: yıl başlıkta ve özette (TR/EN)", async ({ page }) => {
   const { stripStart: a, stripEnd: b } = STRIP;
   const year = yearRange(a, b);
-  for (const [rel, title, w] of [["", "Staj Yapılabilecek Dönemler", 1440], ["en/", "Permitted Internship Periods", 375]] as const) {
-    await page.setViewportSize({ width: w, height: 900 });
+  for (const [rel, title] of [["", "Staj Yapılabilecek Dönemler"], ["en/", "Permitted Internship Periods"]] as const) {
     await open(page, rel);
     await expect(page.locator("#takvim")).toHaveText(a.y === b.y ? `${title} · ${year}` : title);
-    const label = page.locator(".cal__year");
-    await expect(label).toHaveText(year);
-    await expect(label).toBeVisible();
-    await expect(label).toHaveAttribute("aria-hidden", "true");   // the heading and the summary already say it
-    // Top-left of the strip, above the first month's label text (no overlap).
-    const r = await page.evaluate(() => {
-      const y = document.querySelector(".cal__year")!.getBoundingClientRect();
-      const inner = document.querySelector(".cal__inner")!.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(document.querySelector(".cal__months span")!);
-      const m = range.getBoundingClientRect();
-      return { left: y.left - inner.left, top: y.top - inner.top, gap: m.top - y.bottom };
+    await expect(page.locator(".cal__year > .visually-hidden")).toContainText(year);
+  }
+});
+
+// Every day of the calendar against settings.yml, read here independently of the page's own code.
+test("takvim: günler settings.yml'deki dönemlerle aynı; yılın sonu boş kalmaz (TR/EN)", async ({ page }) => {
+  type Row = { staj_durum?: string; baslangic?: string; bitis?: string };
+  const terms = (SETTINGS.takvim as Row[]).filter((r) => r.staj_durum && parseTrDate(r.baslangic)).map((r) => ({ kind: r.staj_durum, a: dayIndex(parseTrDate(r.baslangic)!), b: dayIndex(parseTrDate(r.bitis)!) }));
+  const D = SETTINGS.donem, own = [String(D.staj_baslangic), String(D.staj_bitis)].map((x) => dayIndex(isoYmd(x)!));
+  const deadline = dayIndex(isoYmd(String(D.teslim_kilit).slice(0, 10))!);
+  const closed = terms.filter((x) => x.kind === "kapali"), end = Math.max(...closed.map((x) => x.b)), begin = Math.min(...closed.map((x) => x.a));
+  const expected = Array.from({ length: CAL_DAYS }, (_, n) => {
+    const day = calStart(n), is = (x: { a: number; b: number }) => x.a <= day && day <= x.b;
+    const kind = terms.some((x) => x.kind === "kosullu" && is(x)) ? "cond" : own[0] <= day && day <= own[1] ? "open" : closed.some(is) ? "closed" : day > end ? "next" : day > begin ? "open" : "";
+    return `${kind}${day === deadline ? " due" : ""}`.trim();
+  });
+  for (const rel of ["", "en/"]) {
+    await open(page, rel);
+    const days = await page.evaluate(() => [...document.querySelectorAll(".mo__days > i")].map((x) => x.className));
+    expect(days, `/${rel}`).toEqual(expected);
+    // The weekday column: the 1st of each month stands under its own day.
+    const cols = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".mo__days")].map((g) => {
+      const G = g.getBoundingClientRect(), f = g.firstElementChild!.getBoundingClientRect(); return Math.round((f.left - G.left) / (G.width / 7)); }));
+    expect(cols, `/${rel}`).toEqual(cols.map((_, i) => (new Date(Date.UTC(STRIP.stripStart.y, i, 1)).getUTCDay() + 6) % 7));
+  }
+});
+
+// No sideways scrolling: whole on every width, and no line of text runs out of its month.
+test("takvim: telefonda da kaydırmadan bütünüyle görünür, yazılar taşmaz (TR/EN, 320–1440 px)", async ({ page }) => {
+  for (const [w, cols] of [[320, 2], [390, 2], [768, 4], [1024, null], [1440, 6]] as const) for (const rel of ["", "en/"]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page, rel);
+    await page.evaluate(() => document.fonts.ready);
+    const m = await page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>(".cal__year")!, all = [...document.querySelectorAll<HTMLElement>(".mo")];
+      const text = (e: Element) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+      return { over: box.scrollWidth - box.clientWidth, cols: new Set(all.map((x) => Math.round(x.getBoundingClientRect().left))).size,
+        out: all.flatMap((x) => [...x.querySelectorAll(".mo__name, .mo__note, i")].filter((e) => { const t = text(e), b = (e.tagName === "I" ? e : x).getBoundingClientRect(); return t.left < b.left - 0.5 || t.right > b.right + 0.5; }).map((e) => e.textContent)) };
     });
-    expect(r.left).toBeLessThan(24);
-    expect(r.top).toBeLessThan(24);
-    expect(r.gap).toBeGreaterThanOrEqual(0);
-    await expect(page.locator(".cal__inner .visually-hidden")).toContainText(year);
+    expect(m.over, `/${rel} ${w}px`).toBeLessThanOrEqual(0);
+    if (cols) expect(m.cols, `/${rel} ${w}px: yan yana ay`).toBe(cols);
+    expect(m.out, `/${rel} ${w}px: taşan yazı`).toEqual([]);
   }
 });
 
@@ -149,12 +184,12 @@ test("takvim listesi: notlu ders dönemi satırı da 'Staj yapılamaz' der; not 
     for (const r of (SETTINGS.takvim as Row[]).filter((x) => x.staj_durum && (lang === "en" ? x.notu_en : x.notu))) {
       const [name, note] = lang === "en" ? [r.baslik_en!, r.notu_en!] : [r.baslik!, r.notu!];
       await expect(page.locator(".cal__row", { has: page.locator(".cal__name", { hasText: name }) }).locator(".cal__verdict")).toHaveText(note);
-      await expect(page.locator(".cal__inner .visually-hidden")).toContainText(note);
+      await expect(page.locator(".cal__year > .visually-hidden")).toContainText(note);
     }
   }
 });
 
-// The sentence above the strip answers "can I do an internship today?" from settings.yml's dates; outside the strip it is absent.
+// The sentence above the months answers "can I do an internship today?" from settings.yml's dates; outside the strip it is absent.
 test("takvim: bugünün cümlesi döneme göre değişir (TR/EN)", async ({ page }) => {
   const HOME = YAML.parse(readFileSync(join(ROOT, "src/content/pages/home.yaml"), "utf8")).calendar.now;
   type Row = { staj_durum?: string; baslangic?: string; bitis?: string };
@@ -170,40 +205,6 @@ test("takvim: bugünün cümlesi döneme göre değişir (TR/EN)", async ({ page
     }
     await open(page, rel, { at: noon(fromDayIndex(dayIndex(STRIP.stripEnd) + 40)) });
     await expect(page.locator(".cal__now")).toBeHidden();
-  }
-});
-
-// The open periods' names and dates stand whole inside their blocks, on a phone too (the strip has a minimum width).
-test("takvim: açık dönemlerin adı ve tarihi şeritte kesilmez (TR/EN)", async ({ page }) => {
-  for (const w of [320, 375, 768, 1024, 1440]) for (const rel of ["", "en/"]) {
-    await page.setViewportSize({ width: w, height: 900 });
-    await open(page, rel);
-    await page.evaluate(() => document.fonts.ready);
-    const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".cal__open")].filter((b) => {
-      const R = b.getBoundingClientRect();
-      return [...b.children].some((c) => { const g = document.createRange(); g.selectNodeContents(c); const r = g.getBoundingClientRect(); return r.right > R.right + 0.5 || r.bottom > R.bottom + 0.5; });
-    }).map((b) => b.textContent));
-    expect(cut, `/${rel} ${w}px`).toEqual([]);
-  }
-});
-
-// Summer School is a term like the others: same height, and its text stays inside the block and clear of the summer period's.
-test("takvim: Yaz Okulu bloğu diğer dönemlerle aynı boyda, metni bloğa sığar (TR/EN)", async ({ page }) => {
-  for (const w of [320, 768, 1024, 1440]) for (const rel of ["", "en/"]) {
-    await page.setViewportSize({ width: w, height: 900 });
-    await open(page, rel);
-    await page.evaluate(() => document.fonts.ready);
-    const m = await page.evaluate(() => {
-      const box = (e: Element) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-      const text = (e: Element) => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-      return { segs: [...document.querySelectorAll(".cal__seg")].map((s) => ({ ...box(s), cond: s.classList.contains("cal__seg--cond"), texts: [...s.children].map(text) })),
-        open: [...document.querySelectorAll(".cal__open > *")].map(text) };
-    });
-    expect(new Set(m.segs.map((s) => `${Math.round(s.t)}-${Math.round(s.b)}`)).size, `/${rel} ${w}px: dönem blokları aynı boyda`).toBe(1);
-    for (const s of m.segs.filter((x) => x.cond)) {
-      for (const x of s.texts) expect(x.l >= s.l && x.r <= s.r && x.t >= s.t && x.b <= s.b, `/${rel} ${w}px: metin blokta`).toBe(true);
-      expect(m.open.some((o) => o.r > s.l && o.l < s.r && o.b > s.t && o.t < s.b), `/${rel} ${w}px: açık dönemin yazısını örtmez`).toBe(false);
-    }
   }
 });
 
@@ -224,164 +225,11 @@ test("ana sayfa: Google Takvim bağlantısı son teslim anını taşır; süre g
   }
 });
 
-// --- Strip chips over the whole year (dates derived from settings.ts › stripRange, teslim_kilit, gec_teslim_gun) ------
-const { stripStart: STRIP_START, stripEnd: STRIP_END } = STRIP;
-const STRIP_DAYS = dayIndex(STRIP_END) - dayIndex(STRIP_START) + 1;
-/** 12:00 TSİ on day n (0-based) of the strip. */
-const stripNoon = (n: number) => { const d = fromDayIndex(dayIndex(STRIP_START) + n); return Date.UTC(d.y, d.m - 1, d.d, 9); };
-const STRIP_WIDTHS = [1440, 768, 390, 320];
-type Box = { l: number; r: number; t: number; b: number };
-const overlaps = (a: Box, b: Box) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
-/** Viewport boxes of the strip, its visible (scrolled) part, its chips and the term labels. */
-function stripBoxes() {
-  const R = (el: Element | null) => { if (!el) return null; const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-  const sc = document.querySelector<HTMLElement>(".cal__scroll")!, sb = sc.getBoundingClientRect();
-  return {
-    inner: R(document.querySelector(".cal__inner"))!,
-    view: { l: sb.left + sc.clientLeft, r: sb.left + sc.clientLeft + sc.clientWidth },
-    mark: R(document.querySelector(".cal__mark-chip")),
-    today: R(document.querySelector("[data-today]:not([hidden]) .chip")),
-    labels: [...document.querySelectorAll(".cal__seg-label, .cal__open-label, .cal__open-dates")].map((s) => ({ text: s.textContent, ...R(s)! })),
-  };
-}
-
-test("takvim şeridi: son teslim etiketi dönem adlarının ve Bugün'ün üstüne binmez (TR/EN, 1440–320 px)", async ({ page }) => {
-  for (const rel of ["", "en/"]) for (const w of STRIP_WIDTHS) {
-    const where = `/${rel} ${w}px`;
-    await page.setViewportSize({ width: w, height: 900 });
-    await open(page, rel);   // the suite's clock: the form is open, 3 days before the deadline
-    await page.evaluate(() => document.fonts.ready);
-    const s = await page.evaluate(stripBoxes);
-    expect(s.labels.length, `${where}: dönem adları`).toBeGreaterThan(0);
-    expect(s.today, `${where}: Bugün işareti`).not.toBeNull();
-    for (const [name, box] of [["son teslim", s.mark]] as const) {
-      if (!box) continue;
-      for (const l of s.labels) expect(overlaps(box, l), `${where}: ${name} etiketi "${l.text}" üstünde`).toBe(false);
-      expect(overlaps(box, s.today!), `${where}: ${name} etiketi Bugün etiketinin üstünde`).toBe(false);
-      expect(box.l >= s.inner.l && box.r <= s.inner.r, `${where}: ${name} etiketi şeridin içinde`).toBe(true);
-    }
-  }
-});
-
-for (const rel of ["", "en/"]) {
-  test(`takvim şeridi: Bugün etiketi şeridin ilk ve son günlerinde de tam görünür (/${rel})`, async ({ page }) => {
-    // Day 4 is 5 January in a calendar-year strip: inside the winter internship window.
-    for (const n of [0, 4, STRIP_DAYS - 1]) for (const w of STRIP_WIDTHS) {
-      const where = `/${rel} ${w}px, şeridin ${n + 1}. günü`;
-      await page.setViewportSize({ width: w, height: 900 });
-      await open(page, rel, { at: stripNoon(n) });
-      await page.evaluate(() => document.fonts.ready);
-      const s = await page.evaluate(stripBoxes);
-      expect(s.today, `${where}: Bugün işareti`).not.toBeNull();
-      const t = s.today!;
-      expect(t.l, `${where}: Bugün etiketi şeridin solundan taşıyor`).toBeGreaterThanOrEqual(s.inner.l);
-      expect(t.r, `${where}: Bugün etiketi şeridin sağından taşıyor`).toBeLessThanOrEqual(s.inner.r);
-      // Phones open the scrollable strip at today: the chip is in its visible part, not cut off by the scroll box.
-      expect(t.l, `${where}: Bugün etiketi görünür alanın solunda`).toBeGreaterThanOrEqual(s.view.l);
-      expect(t.r, `${where}: Bugün etiketi görünür alanın sağında`).toBeLessThanOrEqual(s.view.r);
-    }
-  });
-}
-
-test("takvim şeridi: telefonda bugün zaten görünüyorsa şerit kaymaz, ileride kayar", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 900 });
-  for (const [n, moves] of [[39, false], [180, true]] as const) {   // 9 February, 30 June
-    await open(page, "", { at: stripNoon(n) });
-    const left = () => page.locator(".cal__scroll").evaluate((el) => el.scrollLeft);
-    if (moves) await expect.poll(left).toBeGreaterThan(100);
-    else expect(await left()).toBe(0);
-  }
-});
-
-test("takvim şeridi: Bugün çizgisi son teslim etiketinin altından geçer (TR/EN)", async ({ page }) => {
-  // Ten days after the deadline the dashed line crosses the deadline chip.
-  const cases: [string, number][] = [[".cal__mark-chip", DEADLINE + 10 * DAY]];
-  for (const rel of ["", "en/"]) for (const w of [1440, 390]) for (const [sel, at] of cases) {
-    const where = `/${rel} ${w}px ${sel}`;
-    await page.setViewportSize({ width: w, height: 900 });
-    await open(page, rel, { at });
-    await page.evaluate(() => document.fonts.ready);
-    const r = await page.evaluate((sel) => {
-      document.querySelector(".cal__scroll")!.scrollIntoView({ block: "center" });
-      const line = document.querySelector("[data-today]")!.getBoundingClientRect();
-      const chip = document.querySelector(sel)!.getBoundingClientRect();
-      const x = line.left + 1, y = chip.top + chip.height / 2;
-      return { crosses: x > chip.left + 1 && x < chip.right - 1, onTop: !!document.elementFromPoint(x, y)?.closest(sel) };
-    }, sel);
-    expect(r.crosses, `${where}: çizgi etiketin içinden geçmeli (test ön koşulu)`).toBe(true);
-    expect(r.onTop, `${where}: etiket çizginin üstünde, okunur`).toBe(true);
-  }
-});
-
-// Before the strip's first day (December, for a calendar-year strip) and after its last, today is not on the strip:
-// no Bugün mark at all. The mark appears and goes with Türkiye midnight.
-const HOME_CAL = YAML.parse(readFileSync(join(ROOT, "src/content/pages/home.yaml"), "utf8")).calendar;
-for (const [rel, lang] of [["", "tr"], ["en/", "en"]] as const) {
-  test(`takvim şeridi: bugün şeridin dışındaysa Bugün yazısı yok; gece yarısı gelir ve gider (/${rel})`, async ({ page }) => {
-    const marker = page.locator("[data-today]"), text = page.locator(".cal__track").getByText(HOME_CAL.today[lang]);
-    // clock.ts ticks on visibilitychange; midnight is Türkiye time (stripNoon is 12:00 TSİ).
-    const tick = async (at: number) => {
-      await page.clock.setSystemTime(new Date(at));
-      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    };
-    await open(page, rel, { at: stripNoon(0) - 12 * HOUR - 60e3 });   // 23:59 on the day before the strip
-    await expect(marker).toBeHidden();
-    await expect(text.filter({ visible: true })).toHaveCount(0);
-    await tick(stripNoon(0) - 12 * HOUR);   // 00:00 on the strip's first day
-    await expect(marker).toBeVisible();
-    await tick(stripNoon(STRIP_DAYS - 1) + 12 * HOUR - 60e3);   // 23:59 on its last day
-    await expect(marker).toBeVisible();
-    await tick(stripNoon(STRIP_DAYS - 1) + 12 * HOUR);   // 00:00 on the day after
-    await expect(marker).toBeHidden();
-    await expect(text.filter({ visible: true })).toHaveCount(0);
-  });
-}
-
-// A closed term whose takvim row says tahmini: true is an estimate (settings.yml, today Fall 2027). Its block gets a
-// dashed inner outline and the note as its tooltip; confirmed terms are unchanged, also with a note (Yaz
-// Okulu's condition, the first week of Spring 2027). The blocks stay a picture (aria-hidden): the summary and the list carry the note.
-test("takvim şeridi: tahmini ders dönemi kesik çizgiyle işaretli; onaylı dönemler ve Yaz Okulu aynı (TR/EN, 1440–320 px)", async ({ page }) => {
-  type Row = { staj_durum?: string; baslik: string; baslik_en?: string; baslangic?: string; bitis?: string; notu?: string; notu_en?: string; tahmini?: boolean };
-  const inStrip = (r: Row) => {
-    const a = parseTrDate(r.baslangic), b = parseTrDate(r.bitis);
-    return !!a && !!b && dayIndex(b) >= dayIndex(STRIP_START) && dayIndex(a) <= dayIndex(STRIP_END);
-  };
-  const estimated = (SETTINGS.takvim as Row[]).filter((r) => r.staj_durum === "kapali" && r.tahmini && inStrip(r));
-  for (const [rel, lang] of [["", "tr"], ["en/", "en"]] as const) for (const w of STRIP_WIDTHS) {
-    const where = `/${rel} ${w}px`;
-    await page.setViewportSize({ width: w, height: 900 });
-    await open(page, rel);
-    await page.evaluate(() => document.fonts.ready);
-    const segs = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".cal__seg")].map((s) => {
-      const R = (el: Element) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-      const label = s.querySelector(".cal__seg-label");
-      return { est: s.classList.contains("cal__seg--est"), cond: s.classList.contains("cal__seg--cond"), title: s.getAttribute("title"),
-        hidden: s.getAttribute("aria-hidden"), outline: getComputedStyle(s).outlineStyle, offset: parseFloat(getComputedStyle(s).outlineOffset),
-        name: label?.textContent ?? null, box: R(s), label: label ? R(label) : null };
-    }));
-    const est = segs.filter((s) => s.est);
-    expect(est.length, `${where}: tahmini dönem sayısı (settings.yml › tahmini: true)`).toBe(estimated.length);
-    for (const s of segs) {
-      const row = estimated.find((r) => (lang === "en" ? r.baslik_en || r.baslik : r.baslik) === s.name);
-      const what = `${where}: ${s.name ?? (s.cond ? "Yaz Okulu" : "blok")}`;
-      expect(s.est, `${what}: tahmini işareti`).toBe(!!row);
-      expect(s.hidden, `${what}: şerit bir resim, liste erişilebilir doğru`).toBe("true");
-      expect(s.outline, `${what}: kesik çizgi yalnız tahmini dönemde`).toBe(row ? "dashed" : "none");
-      expect(s.title, `${what}: ipucu (notu)`).toBe(row ? (lang === "en" ? row.notu_en! : row.notu!) : null);
-      if (row && s.label) {
-        // The dashed line runs inside the block, clear of the term's name at its bottom-right.
-        const inset = -s.offset;
-        expect(s.label.r, `${what}: adı kesik çizginin içinde (sağ)`).toBeLessThanOrEqual(s.box.r - inset);
-        expect(s.label.b, `${what}: adı kesik çizginin içinde (alt)`).toBeLessThanOrEqual(s.box.b - inset);
-        expect(s.label.l, `${what}: adı kesik çizginin içinde (sol)`).toBeGreaterThanOrEqual(s.box.l + inset);
-      }
-    }
-  }
-});
-
 // --- Contrast (same measurement as the legacy suite) --------------------------
 function contrastOf(sel: string) {
   function rgb(c: string) {
+    const mixed = c.match(/^color\(srgb ([^)]+)\)/);   // color-mix() computes to this form
+    if (mixed) { const [r, g, b, a = 1] = mixed[1].split(/[ /]+/).map(Number); return { r: r * 255, g: g * 255, b: b * 255, a }; }
     const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null;
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
     return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
@@ -411,14 +259,18 @@ const CHECKS: [string, string, string][] = [
   ["", ".hero__lede p", "açılış alt başlığı"],
   ["", ".strip__date", "şeritteki son teslim"],
   ["", ".strip__chip", "şeritteki geri sayım"],
-  ["", ".cal__mark-chip", "şeritteki teslim etiketi"],
+  ["", ".mo__days .due", "takvimde son teslim günü"],
+  ["", ".mo__days .open", "takvimde staj günü"],
+  ["", ".mo__days .cond", "takvimde Yaz Okulu günü"],
+  ["", ".mo__days .closed", "takvimde ders günü"],
+  ["", ".mo__days .next", "takvimde tarihi açıklanacak gün"],
+  ["", ".mo__days [data-today]", "takvimde bugün"],
+  ["", ".mo__note--due", "ayın altında son teslim"],
+  ["", ".mo__note--open", "ayın altında staj dönemi"],
+  ["", ".mo__note--closed", "ayın altında ders dönemi"],
   ["", ".cal__date", "takvim tarihleri"],
   ["", ".cal__now", "bugün staj yapılabilir mi cümlesi"],
-  ["", ".cal__open-label", "şeritte açık dönem adı"],
-  ["", ".cal__open-dates", "şeritte açık dönem tarihleri"],
-  ["", ".cal__seg--block .cal__seg-sub", "şeritte ders dönemi hükmü"],
   ["", ".cal__row--open .cal__verdict", "listede açık dönem notu"],
-  ["", ".cal__year", "şeridin yıl etiketi"],
   ["", ".index", "bölüm dizini"],
   ["", ".board__unit-label", "pano birimleri"],
   ["", ".cal__row--teslim .cal__date", "listede son teslim (signal-text)"],
@@ -474,12 +326,24 @@ test("REVIEW-01 Not 3: takvim ve pano ayrıntıları tıklamadan görünür; sit
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "");
   await expect(page.locator(".cal__list")).toContainText(longRange("tr", parseTrDate(TERM.baslangic)!, parseTrDate(TERM.bitis)!));   // the term the segment used to show
-  await expect(page.locator(".cal__seg").first()).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator(".cal__months")).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator(".board-below .board__notes")).toContainText(longDateTime("tr", DEADLINE));   // phones: below the hero (D-121)
   await expect(page.locator(".board-below .board__notes")).toBeVisible();
   for (const rel of ["", "en/", "kurallar/", "surec/", "teslim/", "sss/"]) {
     await open(page, rel);
     await expect(page.locator("[popover]:not([data-sw-dialog-top-layer-host]), [popovertarget]")).toHaveCount(0); // the phone menu library keeps its own top-layer host
+  }
+});
+
+test("masaüstünde gizli alt çubuk sayfayı kaydırmaz: arama ilk tıklamada açılır (TR/EN)", async ({ page }) => {
+  // A short window, so the board's button is below the fold and the phone dock counts as "on".
+  await page.setViewportSize({ width: 1280, height: 640 });
+  for (const rel of ["", "en/"]) {
+    await open(page, rel);
+    await expect(page.locator("#dock")).toHaveClass(/is-on/);
+    await page.locator(".hdr [data-search-open]").click();
+    await expect(page.locator(".srch__input"), `/${rel}`).toBeVisible();
+    expect(await page.evaluate(() => scrollY), `/${rel}: sayfa yerinde`).toBe(0);
   }
 });
 

@@ -149,10 +149,11 @@ late-submission grace period. The window ends at: `teslim_kilit` +
 
    The open internship periods ("Kış Stajı", "Yaz Stajı") are not typed anywhere:
    `src/lib/calendar-windows.ts` derives them as the gaps between the `kapali` terms
-   inside the strip, and the current campaign's gap takes `donem.staj_baslangic` /
-   `staj_bitis`. A gap cut off by the strip's edge is left out unless it is the
-   campaign's. The sentence above
-   the strip ("Şu an staj yapılabilir …") follows from the same dates.
+   inside the calendar year, and the current campaign's gap takes `donem.staj_baslangic` /
+   `staj_bitis`. A gap cut off by the calendar's edge is left out unless it is the
+   campaign's. The days after the last
+   term, whose dates are not in `settings.yml` yet, are marked as the next period
+   ("tarihi açıklanacak") by themselves. The sentence above the months ("Şu an staj yapılabilir …") follows from the same dates.
 
 3. **Update the `CONFIG` block in `Code.gs`** with the same values (locally first; it is
    pasted into the editor in step 5). Whenever the local `Code.gs` changed beyond `CONFIG`

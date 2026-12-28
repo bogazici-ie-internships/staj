@@ -3,7 +3,7 @@
 // is why this page (only) carries the 01–04 section indices (DESIGN.md §3.4).
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Board from "../kronometre/Board.astro";
-import CalendarStrip from "../kronometre/CalendarStrip.astro";
+import YearCalendar from "../kronometre/YearCalendar.astro";
 import Contours from "../art/Contours.astro";
 import Icon from "../../icons/Icon.astro";
 import type { BoardRow } from "../../scripts/board";
@@ -114,7 +114,7 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
         <div class="sec__title"><span class="index">{t(home.calendar.index, lang)}</span><h2 id="takvim" class="h2">{headingYear() ? `${t(home.calendar.title, lang)} · ${headingYear()}` : t(home.calendar.title, lang)}</h2></div>
         <p class="sec__lead" set:html={md(t(home.calendar.lead, lang), lang)} />
       </div>
-      <CalendarStrip lang={lang} text={home.calendar} />
+      <YearCalendar lang={lang} text={home.calendar} />
     </div>
   </section>
 
@@ -165,7 +165,8 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
     new IntersectionObserver(([e]) => show(!e.isIntersecting)).observe(cta);
     // WCAG 2.4.11: a focused element must not end up under the dock.
     document.addEventListener("focusin", (ev) => {
-      if (!dock.classList.contains("is-on") || dock.contains(ev.target as Node)) return;
+      // Wider screens hide the dock (display: none): it has no position to clear.
+      if (!dock.offsetHeight || !dock.classList.contains("is-on") || dock.contains(ev.target as Node)) return;
       const r = (ev.target as Element).getBoundingClientRect();
       const top = dock.getBoundingClientRect().top;
       if (r.bottom > top - 8) window.scrollBy({ top: r.bottom - top + 16 });

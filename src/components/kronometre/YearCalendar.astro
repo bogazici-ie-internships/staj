@@ -1,0 +1,162 @@
+---
+// The year as a calendar: twelve months with their days. The days on which an internship IS possible are solid blocks,
+// the deadline and today are marked, and a line under each month names its period. The list's headings are the legend.
+// The months are a picture with a visually hidden summary (they are aria-hidden); the list below is the accessible truth.
+// Days: src/lib/calendar-days.ts. Open periods: src/lib/calendar-windows.ts. Today: src/scripts/clock.ts.
+import { settings, site, stripYearLabel } from "../../lib/settings";
+import { AY_TAM, MONTHS_EN, dayMonth, longDate, longDateTime, longRange, type Lang } from "../../lib/dates";
+import { isoYmd } from "../../lib/calendar-today";
+import { calendarMonths, type Period } from "../../lib/calendar-days";
+import { nowStates, openWindows, upcomingWindow } from "../../lib/calendar-windows";
+import { t } from "../../lib/content";
+import Icon from "../../icons/Icon.astro";
+interface Props { lang: Lang; text: any }
+const { lang, text } = Astro.props;
+const S = site.serit[lang];
+const strip = { start: site.stripStart, end: site.stripEnd };
+
+// Terms with their dates, and the open periods between them.
+const terms = site.terms.flatMap((q) => (q.start && q.end ? [{ start: q.start, end: q.end, est: !!q.row.tahmini, durum: q.row.staj_durum, name: (lang === "en" ? q.row.baslik_en : q.row.baslik) || q.row.baslik }] : []));
+const closed = terms.filter((q) => q.durum === "kapali"), cond = terms.filter((q) => q.durum === "kosullu");
+const cs = isoYmd(settings.donem.staj_baslangic), ce = isoYmd(settings.donem.staj_bitis);
+const open = openWindows(closed, cs && ce ? { start: cs, end: ce } : null, strip).map((o) => ({ ...o,
+  name: t(text.windows[o.season], lang), range: longRange(lang, o.start, o.end),
+  note: o.intoTerm ? t(text.intoTerm, lang) : o.est ? t(text.estimatedEnd, lang) : "" }));
+
+const next = upcomingWindow(open, closed, strip);
+const nextName = next && t(text.windows[next.season], lang), nextNote = t(text.upcoming, lang);
+const months = calendarMonths(strip, [
+  ...open.map((o): Period => ({ kind: "open", name: o.name, start: o.start, end: o.end })),
+  ...cond.map((c): Period => ({ kind: "cond", name: c.name, start: c.start, end: c.end })),
+  ...closed.map((c): Period => ({ kind: "closed", name: c.name, start: c.start, end: c.end })),
+  ...(next ? [{ kind: "next", name: nextName!, start: next.start, end: next.end } satisfies Period] : []),
+]).map((mo) => {
+  const due = site.lock && site.lock.date.y === mo.y && site.lock.date.m === mo.m ? site.lock.date : null;
+  // The lines under the month: what a student may do in it. A term is named only in a month that has nothing else.
+  const own = mo.parts.filter((x) => x.kind !== "closed");
+  const notes = [...(due ? [{ kind: "due", text: `${t(text.deadlineChip, lang)} ${dayMonth(lang, due)}` }] : []),
+    ...(own.length || due ? own : mo.parts).map((x) => ({ kind: x.kind as string, text: x.kind === "next" ? `${x.name}: ${nextNote}` : x.whole ? x.name : `${x.name}: ${x.from === x.to ? x.from : `${x.from}–${x.to}`}` }))];
+  return { name: (lang === "en" ? MONTHS_EN : AY_TAM)[mo.m - 1], first: mo.first, notes,
+    // Plain tags: 365 of them, so no component or scoped attribute on each (styled below with :global).
+    html: mo.days.map((k, i) => `<i${k || due?.d === i + 1 ? ` class="${[k, due?.d === i + 1 && "due"].filter(Boolean).join(" ")}"` : ""}>${i + 1}</i>`).join("") };
+});
+
+// List rows of the terms and the deadline (settings.yml › takvim). A row's note takes the verdict's place and repeats it
+// ("Staj yapılamaz. Tarihler …"); the group's heading already shows the verdict, so that part is for screen readers only.
+const nameOf = (r: any) => (lang === "en" ? r.baslik_en : r.baslik) || r.baslik;
+const rows = S.liste.map((x) => {
+  const term = site.terms.find((q) => nameOf(q.row) === x.ad);
+  const verdict = x.tur === "teslim" ? "" : t(text.verdict[x.tur], lang);
+  const all = x.notu || verdict, said = x.tur === "kapali" && all.startsWith(verdict) ? verdict.length : 0;
+  return { ...x, all, date: term?.start && term?.end ? longRange(lang, term.start, term.end) : x.tur === "teslim" && site.deadlineMs != null ? longDateTime(lang, site.deadlineMs) : x.aralik,
+    said: all.slice(0, said), note: all.slice(said).replace(/^\.?\s*/, ""), est: x.tur === "kapali" && !!term?.row.tahmini };
+});
+const of = (tur: string) => rows.filter((r) => r.tur === tur);
+const late = site.closesMs != null && site.graceDays > 0 ? { name: t(text.lateRow, lang), date: t(text.lateUntil, lang).replace("{closes}", longDateTime(lang, site.closesMs)), note: t(text.lateVerdict, lang) } : null;
+
+// Screen-reader summary of the months, in the words of the list below.
+const year = stripYearLabel();
+const aria = `${t(text.aria, lang)} ${year}: ` + [...open.map((o) => `${o.name} ${o.range} (${t(text.groups.open, lang)})`), ...rows.map((r) => `${r.ad} ${r.date}${r.all ? ` (${r.all})` : ""}`), ...(next ? [`${nextName} (${nextNote})`] : [])].join("; ");
+// Today's answer in one sentence, picked in the browser (Türkiye day).
+const says = nowStates(open, closed, cond).map((s) => ({ from: s.from, to: s.to, ok: s.kind === "campaign" || s.kind === "open",
+  text: t(text.now[s.kind === "closed" && !s.next ? "closedLast" : s.kind], lang).replace("{until}", s.until ? longDate(lang, s.until) : "").replace("{next}", s.next ? longDate(lang, s.next) : "") }));
+---
+{/* data-nosnippet (MkDocs b36bbaa): Google shows the meta description, not these dates run together. */}
+<div class="cal" data-nosnippet>
+  <p class="cal__now" data-cal-now={JSON.stringify(says)} hidden><span class="cal__now-mark"><Icon name="check" size={20} /></span><span data-cal-now-text></span></p>
+  <div class="cal__year" data-today-track data-start={S.bas_iso} data-end={S.bit_iso} data-today-label={t(text.today, lang)}>
+    <p class="visually-hidden">{aria}</p>
+    <div class="cal__months" aria-hidden="true">
+      {months.map((mo) => (
+        <div class="mo">
+          <p class="mo__name">{mo.name}</p>
+          <div class="mo__days" style={`--first:${mo.first}`} set:html={mo.html} />
+          <div class="mo__notes">{mo.notes.map((n) => <p class={`mo__note mo__note--${n.kind}`}>{n.text}</p>)}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="cal__list">
+    <section aria-labelledby="cal-open">
+      <h3 id="cal-open" class="cal__h"><i class="sw sw--open" aria-hidden="true"></i>{t(text.groups.open, lang)}</h3>
+      <ul role="list">
+        {open.map((o) => <li class="cal__row cal__row--open"><p class="cal__name">{o.name}</p><p class="cal__date">{o.range}</p>{o.note && <p class="cal__verdict">{o.note}</p>}</li>)}
+        {of("kosullu").map((r) => <li class="cal__row cal__row--kosullu"><p class="cal__name"><i class="sw sw--cond" aria-hidden="true"></i>{r.ad}</p><p class="cal__date">{r.date}</p><p class="cal__verdict">{r.all}</p></li>)}
+      </ul>
+    </section>
+    <section aria-labelledby="cal-closed">
+      <h3 id="cal-closed" class="cal__h"><i class="sw sw--closed" aria-hidden="true"></i>{t(text.groups.closed, lang)}</h3>
+      <ul role="list">
+        {of("kapali").map((r) => <li class="cal__row cal__row--kapali"><p class="cal__name">{r.ad}</p><p class="cal__date">{r.date}</p><p class={`cal__verdict${r.note ? "" : " visually-hidden"}`}>{r.said && r.note ? <><span class="visually-hidden">{r.said}. </span>{r.note}</> : r.all}</p></li>)}
+      </ul>
+    </section>
+    {(of("teslim").length > 0 || late) && (
+      <section aria-labelledby="cal-deadline">
+        <h3 id="cal-deadline" class="cal__h"><i class="sw sw--mark" aria-hidden="true"></i>{t(text.groups.deadline, lang)}</h3>
+        <ul role="list">
+          {of("teslim").map((r) => <li class="cal__row cal__row--teslim"><p class="cal__name">{r.ad}</p><p class="cal__date">{r.date}</p></li>)}
+          {late && <li class="cal__row cal__row--late"><p class="cal__name">{late.name}</p><p class="cal__date">{late.date}</p><p class="cal__verdict">{late.note}</p></li>}
+        </ul>
+      </section>
+    )}
+  </div>
+</div>
+<script>
+  // The sentence above the months: the Türkiye day against the ranges in data-cal-now, again after midnight (a tab left
+  // open). Outside every range, and without JavaScript, the line stays hidden.
+  import { iso, trYmd } from "../../lib/dates";
+  const el = document.querySelector<HTMLElement>("[data-cal-now]");
+  if (el) {
+    const says = JSON.parse(el.dataset.calNow!) as { from: string; to: string; ok: boolean; text: string }[];
+    const show = () => {
+      const day = iso(trYmd(Date.now())), s = says.find((x) => x.from <= day && day <= x.to);
+      el.hidden = !s;
+      if (!s) return;
+      el.querySelector("[data-cal-now-text]")!.textContent = s.text;
+      el.toggleAttribute("data-ok", s.ok);
+    };
+    show();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) show(); });
+  }
+</script>
+<style>
+  .cal { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .cal__now { display: flex; gap: 12px; align-items: center; font-size: var(--step-1); font-weight: 700; line-height: 1.3; }
+  .cal__now[hidden], .cal__now:not([data-ok]) .cal__now-mark { display: none; }
+  .cal__now-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: var(--primary); color: var(--on-primary); }
+  .cal__year { container-type: inline-size; position: relative; display: flow-root; border: var(--border-strong); background: var(--surface); }
+  /* Two months side by side on a phone, four on a tablet, six on a wide page. Each month spans three rows (name, days,
+     lines), shared by its neighbours, so the lines stand on one level. */
+  .cal__months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; padding: 18px 14px 0; }
+  @container (min-width: 560px) { .cal__months { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 26px; padding: 24px 24px 2px; } }
+  @container (min-width: 1000px) { .cal__months { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 28px; } }
+  .mo { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; padding-bottom: 22px; }
+  .mo__name { font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: 21px; line-height: 1.1; }
+  .mo__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; row-gap: 3px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 24px; text-align: center; color: var(--muted); print-color-adjust: exact; }
+  .mo__days :global(i) { position: relative; height: 24px; font-style: normal; }
+  .mo__days :global(i:first-child) { grid-column-start: var(--first); }
+  /* The 1px shadow closes the hairline between two days of fractional width. */
+  .mo__days :global(.open) { background: var(--primary); box-shadow: 1px 0 var(--primary); color: var(--on-primary); }
+  .mo__days :global(.cond) { background: var(--primary-tint); box-shadow: inset 0 2px var(--primary), inset 0 -2px var(--primary); color: var(--ink); }
+  .mo__days :global(.next) { border-bottom: 2px dotted var(--accent-text); color: var(--accent-text); }
+  .mo__days :global(.due) { background: var(--signal-text); color: var(--surface); font-weight: 700; }
+  /* Today (clock.ts): a framed white day, so it stands out inside a solid block too. */
+  .mo__days :global([data-today]) { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+  .mo__days :global([data-today]:not(.due)) { background: var(--surface); box-shadow: none; color: var(--ink); }
+  .mo__notes { font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--accent-text); }
+  .mo__note--closed { color: var(--muted); }
+  .mo__note--due { color: var(--signal-text); }
+  .cal__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5) var(--space-6); }
+  @media (min-width: 901px) { .cal__list { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr); } }
+  .cal__h { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; padding-bottom: 10px; border-bottom: var(--border-strong); }
+  .sw { width: 16px; height: 16px; flex: none; }
+  .sw--open { background: var(--primary); }
+  .sw--closed { border: 1px solid var(--muted); background: var(--surface); }
+  .sw--cond { background: var(--primary-tint); box-shadow: inset 0 3px var(--primary), inset 0 -3px var(--primary); }
+  .sw--mark { background: var(--signal-text); }
+  .cal__row { padding-block: 12px; border-bottom: 1px solid var(--rule); }
+  .cal__name { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .cal__date { font-size: 17px; }
+  .cal__verdict { font-size: 15px; color: var(--ink-2); }
+  .cal__row--teslim .cal__date { color: var(--signal-text); font-weight: 700; }
+</style>
