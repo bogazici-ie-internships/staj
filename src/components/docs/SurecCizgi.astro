@@ -1,0 +1,108 @@
+---
+// Süreç as a timeline: each step shows when, to whom and the gist (`step` in surec.yaml); the full text opens under
+// "Ayrıntılar", and the "note" callouts (exceptions) are disclosures of their own. Every anchor of the page stays; a
+// link to one inside a closed part opens it (script below), and printing opens everything.
+import type { Block, Section, Step } from "../../content/schemas/docs";
+import Blocks from "./Blocks.astro";
+import Icon from "../../icons/Icon.astro";
+import { copy, t } from "../../lib/content";
+import { md } from "../../lib/inline-md";
+import { longDateTime, type Lang } from "../../lib/dates";
+import { site } from "../../lib/settings";
+import { ui } from "../../i18n/ui";
+interface Props { sections: Section[]; lang: Lang }
+const { sections, lang } = Astro.props;
+const U = (await copy("chrome")).ui;
+type Item = { id?: string; title: string; step?: Step; blocks: Block[]; subs: Section[] };
+// "Staj Sırasında" has its steps as cards, the other two stages as subsections.
+const stepsOf = (s: Section): Item[] => s.sections?.length
+  ? s.sections.map((c) => ({ id: t(c.anchor, lang), title: t(c.title, lang), step: c.step, blocks: c.blocks, subs: c.sections ?? [] }))
+  : s.blocks.flatMap((b) => (b.kind === "cards" ? b.cards.map((c) => ({ title: t(c.title, lang), step: c.step, blocks: c.blocks, subs: [] })) : []));
+const intro = (s: Section) => s.blocks.filter((b) => b.kind !== "cards");
+const split = (title: string) => title.match(/^(\d+)\.\s+(.*)$/s) ?? [title, "", title];
+const isNote = (b: Block) => b.kind === "callout" && b.tone === "note";
+const when = (m: Step) => (m.due && site.deadlineMs == null ? ui[lang].strip.unlocked : md(t(m.when, lang), lang, { deadline: site.deadlineMs == null ? "" : longDateTime(lang, site.deadlineMs) }));
+---
+{sections.map((s) => (
+  <section class="sc" aria-labelledby={t(s.anchor, lang)}>
+    <h2 class="ds__title ds__title--2 draw draw--double" id={t(s.anchor, lang)}>{t(s.title, lang)}</h2>
+    <div class="sc__intro"><Blocks blocks={intro(s)} lang={lang} /></div>
+    <ol role="list" class="sc__line">
+      {stepsOf(s).map((st) => { const [, n, title] = split(st.title); const m = st.step; return (
+        <li class={`sc__step${m?.due ? " is-due" : ""}`}>
+          <span class="sc__node mono" aria-hidden="true">{n}</span>
+          <div class="sc__body">
+            <h3 class="sc__title" id={st.id}><span class="visually-hidden">{n}. </span><span set:html={md(title, lang)} /></h3>
+            {m && <dl class="sc__meta">
+              <div class="sc__when"><dt>{t(U.stepWhen, lang)}</dt><dd set:html={when(m)} /></div>
+              {m.who && <div><dt>{t(U.stepWho, lang)}</dt><dd set:html={md(t(m.who, lang), lang)} /></div>}
+            </dl>}
+            {m && (m.gist.length > 1
+              ? <ul class="dl sc__gist">{m.gist.map((g) => <li set:html={md(t(g, lang), lang)} />)}</ul>
+              : <p class="sc__gist" set:html={md(t(m.gist[0], lang), lang)} />)}
+            {st.blocks.filter((b) => b.kind === "files").map((b) => <Blocks blocks={[b]} lang={lang} />)}
+            <div class="sc__folds">
+            {!m?.full && <details class="sc__more">
+              <summary><span>{t(U.stepDetails, lang)}</span><span class="visually-hidden">: {title}</span><Icon name="chevron-right" size={20} /></summary>
+              <div class="sc__more-in">
+                <Blocks blocks={st.blocks.filter((b) => !isNote(b) && b.kind !== "files")} lang={lang} />
+                {st.subs.map((c) => (<>
+                  <h4 class="ds__title ds__title--4" id={t(c.anchor, lang)}>{t(c.title, lang)}</h4>
+                  <Blocks blocks={c.blocks.filter((b) => !isNote(b))} lang={lang} />
+                </>))}
+              </div>
+            </details>}
+            {[...st.blocks, ...st.subs.flatMap((c) => c.blocks)].filter(isNote).map((b) => b.kind === "callout" && (
+              <details class="sc__more">
+                <summary><span set:html={md(t(b.title, lang), lang)} /><Icon name="chevron-right" size={20} /></summary>
+                <div class="sc__more-in"><Blocks blocks={b.blocks} lang={lang} /></div>
+              </details>
+            ))}
+            </div>
+          </div>
+        </li>
+      ); })}
+    </ol>
+  </section>
+))}
+<script>
+  const openHash = () => {
+    const el = document.getElementById(decodeURIComponent(location.hash.slice(1))), d = el?.closest("details");
+    if (d && !d.open) { d.open = true; el!.scrollIntoView(); }
+  };
+  openHash();
+  addEventListener("hashchange", openHash);
+  // Print: every closed part is opened for the printout, then closed again.
+  let shut: HTMLDetailsElement[] = [];
+  addEventListener("beforeprint", () => { shut = [...document.querySelectorAll<HTMLDetailsElement>(".sc__more:not([open])")]; shut.forEach((d) => (d.open = true)); });
+  addEventListener("afterprint", () => { shut.forEach((d) => (d.open = false)); shut = []; });
+</script>
+<style>
+  .sc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: var(--space-4); }
+  .sc__intro { display: grid; gap: var(--space-3); color: var(--ink-2); }
+  .sc__line { --node: 40px; display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--space-3); }
+  .sc__step { position: relative; display: grid; grid-template-columns: var(--node) minmax(0, 1fr); column-gap: 24px; padding-bottom: var(--space-6); }
+  /* The line runs from one node down to the next. */
+  .sc__step::before { content: ""; position: absolute; left: calc(var(--node) / 2 - 1px); top: var(--node); bottom: 0; width: 2px; background: var(--primary); }
+  .sc__step:last-child { padding-bottom: var(--space-3); }
+  .sc__node { width: var(--node); height: var(--node); display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font-size: 17px; font-weight: 700; }
+  .is-due .sc__node { background: var(--signal); color: var(--on-signal); }
+  .sc__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .sc__title { font-family: var(--font-editorial); font-weight: 600; font-size: clamp(24px, 2.3vw, 30px); line-height: 1.15; min-height: var(--node); display: flex; align-items: center; scroll-margin-top: var(--space-5); }
+  .sc__meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); margin: 0; font-family: var(--font-ui); border-block: 1px solid var(--rule-strong); }
+  .sc__meta > div { padding: 10px 16px 10px 0; }
+  .sc__meta dt { font-size: 14px; color: var(--muted); }
+  .sc__meta dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+  .is-due .sc__when dd { color: var(--signal-text); }
+  .sc__more { border-top: 1px solid var(--rule-strong); font-family: var(--font-ui); font-size: 1rem; line-height: 1.55; }
+  .sc__more:last-child { border-bottom: 1px solid var(--rule-strong); }
+  .sc__folds { display: grid; }
+  .sc__gist { line-height: 1.5; }
+  .sc__more summary { position: relative; list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding-block: 10px; font-weight: 700; font-size: 17px; }
+  .sc__more summary::-webkit-details-marker { display: none; }
+  .sc__more summary:hover { color: var(--accent-text); }
+  .sc__more summary :global(.icon) { color: var(--accent-text); transition: transform var(--dur-short) var(--ease); }
+  .sc__more[open] summary :global(.icon) { transform: rotate(90deg); }
+  .sc__more-in { display: grid; gap: 10px; padding-bottom: 16px; }
+  @media (max-width: 600px) { .sc__line { --node: 32px; } .sc__step { column-gap: 14px; padding-bottom: var(--space-6); } .sc__node { font-size: 15px; } }
+</style>
