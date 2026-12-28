@@ -11,19 +11,19 @@ publishing the results list. Day-to-day content edits only need QUICKSTART.md.
 
 ## 1. How publishing works
 
-Every push to `main` runs these steps via `.github/workflows/deploy.yml` (UPDATE-07). Pull requests to `main`
-run the same steps without publishing (`ci.yml`, with a dummy form key and no secrets). Four machines run them at
-the same time and each takes a quarter of the browser tests; nothing is published unless all four pass:
+Every push to `main` runs `.github/workflows/deploy.yml`, which calls the shared workflow `checks.yml`
+(UPDATE-07). Pull requests to `main` call the same file without publishing (`ci.yml`, with a dummy form key and
+no secrets). Change a step in `checks.yml` only. Nothing is published unless every job passes:
 
-1. `validate_workflow_actions.py` — every action pinned to a Node 24 major the validator allows.
-2. Python 3.12 + `pip install -r requirements-ci.txt`; Node from `.nvmrc` + `npm ci`.
-3. **Form key:** the `FORM_KEY` repo secret (fallback `PORTAL_TOKEN`) is written into `settings.yml › form_key`.
-   The build stops if neither secret exists.
-4. `validate_campaign_contract.py --settings settings.yml` (plus `--grader` when `../Grader` exists).
-5. `astro check`, unit tests, copy lint.
-6. `npm run build` with `UMAMI_WEBSITE_ID` → `dist/` (pages, search indexes, sitemap); the fake-portal guard.
-7. Playwright browser tests on that build (pages, URL parity, Teslim flow and contract, search, axe).
-8. Publish `dist/` to GitHub Pages.
+- **static** (once, in parallel with the rest): `validate_workflow_actions.py` (action majors and this workflow
+  layout), `validate_campaign_contract.py --settings settings.yml` (plus `--grader` when `../Grader` exists),
+  `astro check`, unit tests, copy lint, token check.
+- **build** (once): on deploy, the `FORM_KEY` repo secret (fallback `PORTAL_TOKEN`) is written into
+  `settings.yml › form_key` (`scripts/ci_form_key.py`; it stops on an empty key). Then `npm run build` with
+  `UMAMI_WEBSITE_ID` → `dist/`, the fake-portal guard and the search-index check.
+- **e2e** (four machines, after build): each runs a quarter of the Playwright tests on that same `dist/` (pages,
+  URL parity, Teslim flow and contract, search, axe).
+- **deploy** (`deploy.yml` only): publishes that `dist/` to GitHub Pages.
 
 The footer's "Son güncelleme" is the build date (Türkiye time), set automatically.
 
@@ -32,11 +32,11 @@ Live URL: <https://bogazici-ie-internships.github.io/staj/>
 ### Three behaviors worth knowing
 
 - **The build fails if neither `FORM_KEY` nor `PORTAL_TOKEN` is defined.**
-  The workflow reads `secrets.FORM_KEY` and falls back to the legacy
+  `deploy.yml` reads `secrets.FORM_KEY` and falls back to the legacy
   `PORTAL_TOKEN` secret. Create `FORM_KEY` (same value) before removing the
   fallback from `deploy.yml`.
 - **The build fails if `settings.yml` has no `form_key` field.** If you
-  rename the field, update the regex in `deploy.yml` too — otherwise the
+  rename the field, update the regex in `scripts/ci_form_key.py` too — otherwise the
   build stops there (it will not silently publish with an empty key).
 - **The footer date is automatic** (`src/lib/build-info.ts`); nothing to edit.
 - **A failing test blocks the publish.** The live site stays on the previous version; fix and push again.
@@ -122,11 +122,10 @@ late-submission grace period. The window ends at: `teslim_kilit` +
 1. **Update the `donem:` block in `settings.yml`** — the 9 contract fields
    plus `etiket_en`. Don't push yet.
 
-2. **Update the `takvim:` block** for the new academic calendar, and shift
-   `serit_baslangic` / `serit_bitis` to the new year (currently 12 December
-   2026 – 10 December 2027: from the first day of the winter internship to the
-   last day of the Fall term). The strip's visible year (in the section heading
-   and at the strip's top-left) comes from these two dates.
+2. **Update the `takvim:` block** for the new academic calendar. The strip needs
+   nothing: it shows 1 January – 31 December of `year_done`. The winter period
+   starts in the December before, so the strip shows its January part; the list below it
+   has the full dates. In that December the “Bugün” mark is off the strip.
 
    The bar's geometry and month labels are computed by `src/lib/calendar.ts` — not
    hand-tuned. Calendar rows outside this range don't show up at all.
@@ -152,7 +151,7 @@ late-submission grace period. The window ends at: `teslim_kilit` +
    `src/lib/calendar-windows.ts` derives them as the gaps between the `kapali` terms
    inside the strip, and the current campaign's gap takes `donem.staj_baslangic` /
    `staj_bitis`. A gap cut off by the strip's edge is left out unless it is the
-   campaign's, so choose the strip's range to show whole periods. The sentence above
+   campaign's. The sentence above
    the strip ("Şu an staj yapılabilir …") follows from the same dates.
 
 3. **Update the `CONFIG` block in `Code.gs`** with the same values (locally first; it is

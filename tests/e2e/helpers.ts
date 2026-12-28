@@ -14,6 +14,8 @@ export const ROOT = resolve(import.meta.dirname, "..", "..");
 export const SITE = resolve(process.env.SITE_DIR || join(ROOT, "dist"));
 export const SETTINGS = YAML.parse(readFileSync(join(ROOT, "settings.yml"), "utf8"));
 const D = SETTINGS.donem;
+/** The calendar strip (src/lib/settings.ts › stripRange, unit-tested; that module cannot be imported here). */
+export const STRIP = { stripStart: { y: Number(D.year_done), m: 1, d: 1 }, stripEnd: { y: Number(D.year_done), m: 12, d: 31 } };
 export const ORIGIN = "http://localhost:9999";
 export const PORTAL = "https://script.google.com/";
 export const HOUR = 3600e3, DAY = 24 * HOUR;

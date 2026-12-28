@@ -60,7 +60,8 @@ function scrollStripToToday() {
     const marker = sc.querySelector<HTMLElement>("[data-today]");
     if (!marker || marker.hidden || sc.scrollWidth <= sc.clientWidth + 1) return;
     const x = marker.offsetLeft;
-    sc.scrollLeft = Math.max(0, x - sc.clientWidth / 3);
+    if (x < sc.clientWidth / 2) return;   // already in view: a few pixels' scroll would only clip the first block
+    sc.scrollLeft = x - sc.clientWidth / 3;
   });
 }
 

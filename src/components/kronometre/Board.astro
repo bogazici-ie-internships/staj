@@ -1,0 +1,59 @@
+---
+// Departure board (DESIGN.md §3.2): DD/HH/MM countdown + Tarih · Olay · Durum rows. The HTML carries the absolute
+// dates and placeholders ("––"); src/scripts/board.ts adds the live state, so static HTML never freezes "now".
+// `part` (REVIEW-01 answer 4, D-121): on phones the hero keeps only the head (countdown + the dates in words) and a
+// second instance with part="rows" shows the dated rows and their details right below the hero (CSS, ≤ 600 px).
+// `notes` (REVIEW-06 Note 3): the hero renders the row details itself, after "Belgeleri gönder", so the button stays on
+// the first screen at 1440 × 900; the phone rows instance keeps them.
+import type { BoardRow } from "../../scripts/board";
+export interface BoardText {
+  caption: string; captionLate: string; closed: string; unlocked: string; zone: string; label: string;
+  units: { d: string; h: string; m: string }; cols: { date: string; event: string; status: string };
+}
+interface Props { deadlineMs: number | null; graceDays: number; rows: BoardRow[]; text: BoardText; part?: "all" | "rows"; lines?: string[]; notes?: boolean }
+const { deadlineMs, graceDays, rows, text, part = "all", lines = [], notes = true } = Astro.props;
+---
+<div class:list={["board", part === "rows" && "board--rows"]} data-board data-phase="unknown" data-deadline={deadlineMs ?? ""} data-grace={graceDays}>
+  {part === "all" && (
+    <div class="board__head">
+      <div class="board__caption"><span data-caption data-late={text.captionLate} data-closed={text.closed}>{deadlineMs == null ? text.unlocked : text.caption}</span><span>{text.zone}</span></div>
+      {/* The live digits are visual; the accessible truth is the dated rows below and the strip. aria-hidden keeps
+          screen readers from a ticking number. */}
+      {deadlineMs != null && (
+        <div class="board__digits" aria-hidden="true">
+          {(["d", "h", "m"] as const).map((u) => (
+            <div class="board__unit">
+              <span class:list={["board__num", u === "d" && "board__num--signal"]} data-digit={u}>––</span>
+              <span class="board__unit-label">{text.units[u]}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {lines.map((l, i) => <p class={i === 0 ? "board__when" : "board__term"}>{l}</p>)}
+    </div>
+  )}
+  <div class="board__rows">
+    <table class="board__table">
+      <caption class="visually-hidden">{text.label}</caption>
+      <thead><tr><th scope="col">{text.cols.date}</th><th scope="col">{text.cols.event}</th><th scope="col">{text.cols.status}</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr data-states={r.states && JSON.stringify(r.states)}>
+            <td class="board__date">{r.dateTime ? <time datetime={r.dateTime} data-flap>{r.date}</time> : <span data-flap>{r.date}</span>}</td>
+            <th scope="row" class="board__event"><span data-flap>{r.event}</span></th>
+            <td data-status>{r.info && <span class="chip chip--quiet" data-flap>{r.info}</span>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {/* REVIEW-01 Note 3 (D-113): the row details are shown directly (they were popovers behind each event). */}
+    {notes && <dl class="board__notes">
+      {rows.filter((r) => r.detail).map((r) => <div><dt>{r.event}</dt><dd>{r.detail}</dd></div>)}
+    </dl>}
+  </div>
+</div>
+<script>
+  import { afterPaint } from "../../lib/after-paint";
+  import { startBoards } from "../../scripts/board";
+  afterPaint(startBoards);
+</script>

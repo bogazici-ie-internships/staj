@@ -17,7 +17,6 @@ const other: Lang = lang === "en" ? "tr" : "en";
 const altHref = alternatePath(Astro.url.pathname, other);
 const cta = chrome.pages.find((p) => p.key === "teslim")!;
 const ui = chrome.ui;
-const reload = (k: string) => (k === "teslim" || current === "teslim" ? { "data-astro-reload": "" } : {});
 ---
 <header class="hdr">
   <div class="wrap hdr__in">
@@ -35,7 +34,7 @@ const reload = (k: string) => (k === "teslim" || current === "teslim" ? { "data-
         ))}
       </ul>
     </nav>
-    {current !== "teslim" && <a class="btn btn--primary hdr__cta" href={pagePath(lang, "teslim")} data-astro-reload>{t(cta.short, lang)}</a>}
+    {current !== "teslim" && <a class="btn btn--primary hdr__cta" href={pagePath(lang, "teslim")}>{t(cta.short, lang)}</a>}
     <div class="hdr__tools">
       {/* ⌘K / Ctrl+K search (REVIEW-02 Note 3): plain HTML; the palette and its index load only when opened. */}
       <button class="tool tool--search" type="button" data-search-open aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K" aria-label={t(ui.searchLabel, lang)}
@@ -66,11 +65,11 @@ const reload = (k: string) => (k === "teslim" || current === "teslim" ? { "data-
                 </Drawer.Close>
               </div>
               <ul role="list" class="sheet__nav">
-                <li><a href={pagePath(lang, "home")} aria-current={current === "home" ? "page" : undefined} {...reload("home")}>{t(chrome.pages[0].short, lang)}</a></li>
-                {nav.map((p) => (<li><a href={pagePath(lang, p.key)} aria-current={current === p.key ? "page" : undefined} {...reload(p.key)}>{t(p.title, lang)}</a></li>))}
+                <li><a href={pagePath(lang, "home")} aria-current={current === "home" ? "page" : undefined}>{t(chrome.pages[0].short, lang)}</a></li>
+                {nav.map((p) => (<li><a href={pagePath(lang, p.key)} aria-current={current === p.key ? "page" : undefined}>{t(p.title, lang)}</a></li>))}
               </ul>
               {/* Phones: "Belgeleri gönder" lives here on every page but Home and Teslim (REVIEW-06 Note 3, D-167). */}
-              {current !== "teslim" && <a class="btn btn--primary sheet__cta" href={pagePath(lang, "teslim")} data-astro-reload>{t(cta.short, lang)}</a>}
+              {current !== "teslim" && <a class="btn btn--primary sheet__cta" href={pagePath(lang, "teslim")}>{t(cta.short, lang)}</a>}
               <div class="sheet__tools">
         <button class="tool tool--theme tool--sheet" type="button" data-theme-toggle data-prefix={t(ui.themeLabel, lang)}
                 data-label-system={t(ui.themeSystem, lang)} data-label-light={t(ui.themeLight, lang)} data-label-dark={t(ui.themeDark, lang)}

@@ -59,6 +59,8 @@ export const fromDayIndex = (n: number): Ymd => {
 /** Calendar day in Turkey for an instant. */
 export const trDay = (ms: number) => Math.floor((ms + TR_OFFSET_MS) / DAY_MS);
 export const trYmd = (ms: number): Ymd => fromDayIndex(trDay(ms));
+/** 00:00 of the day in Türkiye, as epoch ms. */
+export const trMidnight = (a: Ymd) => dayIndex(a) * DAY_MS - TR_OFFSET_MS;
 /** "09.10.2026" in Türkiye time, for the receipt stamp. */
 export function trNumDate(ms: number): string {
   const t = new Date(ms + TR_OFFSET_MS);

@@ -2,8 +2,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isoYmd } from "../../src/lib/calendar-today";
 import { AY_TAM, MONTHS_EN, dayIndex, fromDayIndex, parseEnDate, parseTrDate, yearRange, type Ymd } from "../../src/lib/dates";
-import { deriveSite, formKey, headingYear, loadSettings, stripYearLabel } from "../../src/lib/settings";
+import { deriveSite, formKey, headingYear, loadSettings, stripRange, stripYearLabel } from "../../src/lib/settings";
 
 const real = readFileSync("settings.yml", "utf8");
 // Every edit below is derived from the real file, so a term rollover needs no change here.
@@ -52,22 +53,23 @@ describe("settings.yml", () => {
   it("the strip's year label: one year, or both years with an en dash", () => {
     expect(yearRange({ y: 2027, m: 1, d: 1 }, { y: 2027, m: 12, d: 31 })).toBe("2027");
     expect(yearRange({ y: 2026, m: 12, d: 1 }, { y: 2027, m: 12, d: 31 })).toBe("2026\u20132027");
-    // From settings.yml › serit_*, never written by hand.
-    const a = parseTrDate(S.serit_baslangic)!, b = parseTrDate(S.serit_bitis)!;
-    expect(stripYearLabel()).toBe(a.y === b.y ? String(a.y) : `${a.y}\u2013${b.y}`);
-    const p = variant((t) => t.replace(`serit_baslangic: "${S.serit_baslangic}"`, `serit_baslangic: "1 Aralık ${b.y - 1}"`));
-    expect(stripYearLabel(deriveSite(loadSettings(p)))).toBe(`${b.y - 1}\u2013${b.y}`);
+    expect(stripYearLabel()).toBe(String(S.donem.year_done));   // from donem.year_done
+  });
+  it("the strip is the calendar year of year_done, with nothing to set", () => {
+    expect(stripRange(2027)).toEqual({ stripStart: { y: 2027, m: 1, d: 1 }, stripEnd: { y: 2027, m: 12, d: 31 } });
+    const p = variant((t) => t.replace(`year_done: ${S.donem.year_done}`, `year_done: ${S.donem.year_done + 1}`));
+    const next = loadSettings(p);
+    expect(deriveSite({ ...next, takvim: [], donem: { ...next.donem, teslim_kilit: "" } }).stripStart).toEqual({ y: S.donem.year_done + 1, m: 1, d: 1 });
+    // The current campaign's own period ends on it (a winter one starts in the December before).
+    const { stripStart, stripEnd } = deriveSite(S);
+    const at = (iso: string) => dayIndex(isoYmd(iso)!);
+    expect(at(S.donem.staj_bitis)).toBeGreaterThanOrEqual(dayIndex(stripStart));
+    expect(at(S.donem.staj_bitis)).toBeLessThanOrEqual(dayIndex(stripEnd));
   });
   it("the calendar heading carries the year only for a one-year strip (never a dash in a heading)", () => {
     expect(headingYear({ stripStart: { y: 2027, m: 1, d: 1 }, stripEnd: { y: 2027, m: 12, d: 31 } })).toBe("2027");
     expect(headingYear({ stripStart: { y: 2026, m: 12, d: 1 }, stripEnd: { y: 2027, m: 12, d: 31 } })).toBeNull();
-    const a = parseTrDate(S.serit_baslangic)!, b = parseTrDate(S.serit_bitis)!;
-    expect(headingYear()).toBe(a.y === b.y ? String(a.y) : null);
-    // A later rollover that starts the strip in December: the range stays in the strip label, the heading has no year.
-    const p = variant((t) => t.replace(`serit_baslangic: "${S.serit_baslangic}"`, `serit_baslangic: "1 Aralık ${b.y - 1}"`));
-    const two = deriveSite(loadSettings(p));
-    expect(headingYear(two)).toBeNull();
-    expect(stripYearLabel(two)).toMatch(/\u2013/);
+    expect(headingYear()).toBe(String(S.donem.year_done));
   });
   it("CI refuses a missing form key; a local build only proceeds", () => {
     const s = loadSettings();

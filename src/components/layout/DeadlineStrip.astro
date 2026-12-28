@@ -12,11 +12,11 @@ const S = ui[lang].strip;
 const term = site.term[lang];
 const dl = site.deadlineMs;
 ---
-<div class="strip" data-deadline-strip data-deadline={dl ?? ""} data-grace={site.graceDays} data-term={term} data-phase="unknown">
+<div class="strip" data-nosnippet data-deadline-strip data-deadline={dl ?? ""} data-grace={site.graceDays} data-term={term} data-phase="unknown">
   <div class="wrap strip__in">
     <span class="strip__status"><span class="strip__dot" aria-hidden="true"></span><span data-status>{term}</span></span>
     {dl != null ? (
-      <a class="strip__date" href={pagePath(lang, "teslim")} data-astro-reload>
+      <a class="strip__date" href={pagePath(lang, "teslim")}>
         <span class="strip__lbl">{S.deadline}</span><span class="strip__lbl-s" aria-hidden="true">{S.deadlineShort}</span><time datetime={new Date(dl).toISOString()}>{shortDateYear(lang, trYmd(dl)).slice(0, -5)}<span class="strip__yr">{shortDateYear(lang, trYmd(dl)).slice(-5)}</span> · {trClock(dl)}<span class="strip__zone"> {S.zone}</span></time>
       </a>
     ) : <span class="strip__date">{S.unlocked}</span>}

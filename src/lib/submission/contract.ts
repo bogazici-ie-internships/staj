@@ -8,7 +8,6 @@
 export const MAX_MB = { rapor: 10, sicil: 5, anketi: 5, cumartesi: 5, dekont: 5, ek1: 1 } as const;
 export const MAX_TOTAL_MB = 45;
 export type DocKey = keyof typeof MAX_MB;
-export const DOC_KEYS = Object.keys(MAX_MB) as DocKey[];
 export const REQUIRED_KEYS: DocKey[] = ["rapor", "sicil", "anketi"];
 export const SIT_KEYS = { saturday: ["cumartesi"], reimbursement: ["dekont", "ek1"] } as const satisfies Record<string, readonly DocKey[]>;
 export type SitFlag = keyof typeof SIT_KEYS;

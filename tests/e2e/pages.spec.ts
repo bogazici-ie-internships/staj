@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import YAML from "yaml";
 import { AY_KISA_EN, dayIndex, fromDayIndex, longDate, longDateTime, longRange, parseTrDate, trYmd, yearRange } from "../../src/lib/dates";
-import { DAY, DEADLINE, HOUR, ROOT, SETTINGS, open } from "./helpers";
+import { DAY, DEADLINE, HOUR, ROOT, SETTINGS, STRIP, open } from "./helpers";
 
 // Dates the page prints, derived from settings.yml (the term rolls over; the tests do not change with it).
 const DEADLINE_DAY = trYmd(DEADLINE);
@@ -70,9 +70,30 @@ test("EN: tarihler ay adıyla (12 Oct), sayısal gün.ay değil", async ({ page 
   await expect(page.locator(".hero__board .board__table")).toContainText(new RegExp(`\\d{1,2} ${AY_KISA_EN[DEADLINE_DAY.m - 1]} \\d{2}:\\d{2}`));
 });
 
+// The internship period (donem.staj_baslangic – staj_bitis) is the board's first row, with its status by the Türkiye day;
+// phones read it in words under the countdown.
+test("pano: staj dönemi ilk satırda, durumu tarihe göre; telefonda yazıyla (TR/EN)", async ({ page }) => {
+  const { staj_baslangic: a, staj_bitis: b } = SETTINGS.donem;
+  const start = Date.parse(`${a}T00:00:00+03:00`), end = Date.parse(`${b}T00:00:00+03:00`) + DAY;
+  const row = page.locator(".hero__board .board__table tbody tr").first();
+  for (const [rel, before, during, after] of [["", "Başlamadı", "Sürüyor", "Bitti"], ["en/", "Not started", "In progress", "Finished"]]) {
+    for (const [at, label] of [[start - 60e3, before], [start + 1000, during], [end - 60e3, during], [end + 1000, after]] as const) {
+      await open(page, rel, { at });
+      await expect(row.locator("[data-status]")).toHaveText(label);
+      await expect(row).not.toHaveClass(/is-live/);   // one live row at a time: the submission's
+    }
+  }
+  const [from, to] = [a, b].map((s: string) => { const [y, m, d] = s.split("-").map(Number); return { y, m, d }; });
+  await expect(row).toContainText(`${from.d} ${AY_KISA_EN[from.m - 1]} – ${to.d} ${AY_KISA_EN[to.m - 1]}`);
+  await expect(page.locator(".hero__board .board__term")).toBeHidden();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator(".hero__board .board__term")).toHaveText(`Internship period: ${longRange("en", from, to)}`);
+  await expect(page.locator(".hero__board .board__term")).toBeInViewport({ ratio: 1 });
+});
+
 test("takvim şeridinde Bugün işareti doğru günde", async ({ page }) => {
-  // The middle day of the strip (settings.yml › serit_*), at 12:00 TSİ: day n (0-based) of `total`.
-  const start = parseTrDate(SETTINGS.serit_baslangic)!, end = parseTrDate(SETTINGS.serit_bitis)!;
+  // The middle day of the strip (settings.ts › stripRange), at 12:00 TSİ: day n (0-based) of `total`.
+  const { stripStart: start, stripEnd: end } = STRIP;
   const total = dayIndex(end) - dayIndex(start) + 1, n = Math.floor(total / 2);
   const day = fromDayIndex(dayIndex(start) + n);
   await open(page, "", { at: Date.UTC(day.y, day.m - 1, day.d, 9) });
@@ -81,10 +102,10 @@ test("takvim şeridinde Bugün işareti doğru günde", async ({ page }) => {
   expect(parseFloat(x)).toBeCloseTo(((n + 0.5) / total) * 100, 1);
 });
 
-// The strip's year is visible (heading and the strip's top-left), taken from settings.yml › serit_*. A strip across
+// The strip's year is visible (heading and the strip's top-left), taken from settings.ts › stripRange. A strip across
 // two years ("2026–2027") shows the range in the strip label only: the heading then has no year (no dash in a heading).
 test("takvim: yıl başlıkta ve şeridin sol üstünde görünür (TR/EN)", async ({ page }) => {
-  const a = parseTrDate(SETTINGS.serit_baslangic)!, b = parseTrDate(SETTINGS.serit_bitis)!;
+  const { stripStart: a, stripEnd: b } = STRIP;
   const year = yearRange(a, b);
   for (const [rel, title, w] of [["", "Staj Yapılabilecek Dönemler", 1440], ["en/", "Permitted Internship Periods", 375]] as const) {
     await page.setViewportSize({ width: w, height: 900 });
@@ -147,7 +168,7 @@ test("takvim: bugünün cümlesi döneme göre değişir (TR/EN)", async ({ page
       await expect(page.locator(".cal__now"), `/${rel} ${kind}`).toContainText((HOME[kind][lang] as string).split("{")[0].trim());
       await expect(page.locator(".cal__now-mark")).toBeVisible({ visible: ok });
     }
-    await open(page, rel, { at: noon(fromDayIndex(dayIndex(parseTrDate(SETTINGS.serit_bitis)!) + 40)) });
+    await open(page, rel, { at: noon(fromDayIndex(dayIndex(STRIP.stripEnd) + 40)) });
     await expect(page.locator(".cal__now")).toBeHidden();
   }
 });
@@ -203,8 +224,8 @@ test("ana sayfa: Google Takvim bağlantısı son teslim anını taşır; süre g
   }
 });
 
-// --- Strip chips over the whole year (dates derived from settings.yml › serit_*, teslim_kilit, gec_teslim_gun) ------
-const STRIP_START = parseTrDate(SETTINGS.serit_baslangic)!, STRIP_END = parseTrDate(SETTINGS.serit_bitis)!;
+// --- Strip chips over the whole year (dates derived from settings.ts › stripRange, teslim_kilit, gec_teslim_gun) ------
+const { stripStart: STRIP_START, stripEnd: STRIP_END } = STRIP;
 const STRIP_DAYS = dayIndex(STRIP_END) - dayIndex(STRIP_START) + 1;
 /** 12:00 TSİ on day n (0-based) of the strip. */
 const stripNoon = (n: number) => { const d = fromDayIndex(dayIndex(STRIP_START) + n); return Date.UTC(d.y, d.m - 1, d.d, 9); };
@@ -261,6 +282,16 @@ for (const rel of ["", "en/"]) {
     }
   });
 }
+
+test("takvim şeridi: telefonda bugün zaten görünüyorsa şerit kaymaz, ileride kayar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  for (const [n, moves] of [[39, false], [180, true]] as const) {   // 9 February, 30 June
+    await open(page, "", { at: stripNoon(n) });
+    const left = () => page.locator(".cal__scroll").evaluate((el) => el.scrollLeft);
+    if (moves) await expect.poll(left).toBeGreaterThan(100);
+    else expect(await left()).toBe(0);
+  }
+});
 
 test("takvim şeridi: Bugün çizgisi son teslim etiketinin altından geçer (TR/EN)", async ({ page }) => {
   // Ten days after the deadline the dashed line crosses the deadline chip.

@@ -32,10 +32,14 @@ but a fake-portal build.
 | browser tests incl. axe, URL parity, Teslim contract | `npm run build && npm run test:e2e` |
 | no fake portal in a production build | `npm run guard:fake` |
 | campaign contract (settings ↔ Code.gs ↔ Grader when present) | `python3 scripts/validate_campaign_contract.py --settings settings.yml` |
-| workflow action versions | `python3 scripts/validate_workflow_actions.py` |
+| workflow action versions and layout | `python3 scripts/validate_workflow_actions.py` |
 
 Also local: `npm run test:visual` (screenshots, macOS baselines, not committed),
 `scripts/lighthouse.sh [page …]` (writes `design/lighthouse/summary.md`).
+
+Pages are prefetched on link hover or focus (`astro.config.mjs › prefetch`, about 1 KB gzip per page). A link
+to a file written in a component must carry `data-astro-prefetch="false"` (`doc:` links in content get it
+automatically); `tests/e2e/prefetch.spec.ts` fails otherwise.
 
 ## How TAs edit content (one small YAML edit on GitHub)
 

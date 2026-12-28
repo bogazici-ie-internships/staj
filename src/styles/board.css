@@ -1,12 +1,13 @@
-/* Departure board (island markup, so global styles). DESIGN.md §3.2 */
+/* Departure board (its script adds markup, so global styles). DESIGN.md §3.2 */
 .board { background: var(--surface); border: var(--border-strong); display: flex; flex-direction: column; min-width: 0; }
 .board__head { padding: 20px 22px 18px; border-bottom: 1px solid var(--rule-strong); display: grid; gap: 12px; }
 .board__caption { display: flex; justify-content: space-between; gap: 12px; font-family: var(--font-mono); font-size: var(--text-label); color: var(--muted); }
 .board__digits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.board__digits[hidden] { display: none; }
 .board__unit { display: grid; gap: 2px; }
 .board__num { display: block; height: 1em; font-family: var(--font-mono); font-weight: 700; font-size: clamp(44px, 5vw, 76px); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--ink); }
 /* NumberFlow's roll mask would make the box taller than the SSR text; pin it (no layout shift). */
-.board__num number-flow-react { display: block; height: 1em; line-height: 1; --number-flow-mask-height: 0.08em; }
+.board__num number-flow { display: block; height: 1em; line-height: 1; --number-flow-mask-height: 0.08em; }
 .board__num--signal { color: var(--signal-text); }
 .board__unit-label { font-family: var(--font-mono); font-size: var(--text-small); color: var(--muted); }
 .board__table { width: 100%; border-collapse: collapse; }
@@ -23,7 +24,6 @@
 /* A long status note may wrap instead of pushing the table out of the board (D-172 at 961–1180 px; from 601 px since the
    longer "Internships possible from the next day", FINAL-CHECK F-09). */
 @media (min-width: 601px) { .board__table .chip--quiet { white-space: normal; } }
-.board [data-phase="unknown"] .chip { visibility: hidden; }
 /* Narrow phones: each row becomes date + status on one line, event below. */
 @media (max-width: 480px) {
   .board__head { padding: 16px 14px 14px; }
@@ -57,12 +57,14 @@
 
 /* REVIEW-01 answer 4 (D-121): phones (≤ 600 px) — the hero board is the countdown and the deadline in words; the
    dated rows and their details move to .board-below, right under the hero. Wider screens: as before. */
-.board__when { display: none; margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.board__when, .board__term { display: none; margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.board__term { font-weight: 400; color: var(--ink-2); }
 .board-below { display: none; }
 @media (max-width: 600px) {
   .hero__board .board__rows { display: none; }
   .hero__board .hero__notes { display: none; }
   .hero__board .board__head { border-bottom: 0; }
-  .board__when { display: block; }
+  .board__when, .board__term { display: block; }
+  .board__term { margin-top: -8px; }
   .board-below { display: block; padding-block: var(--space-5) 0; }
 }

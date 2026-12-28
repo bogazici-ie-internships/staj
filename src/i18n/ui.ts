@@ -42,7 +42,6 @@ type RefundCode = "tc_invalid" | "tc_ykn" | "ykn_tc" | "ykn_invalid" | "start_in
   | "workdays_invalid" | "company_invalid" | "vkn_invalid" | "sgk_invalid" | "iban_invalid" | "staff_invalid" | "pay_invalid";
 
 const mbFmt = (lang: Lang, mb: number) => mb.toLocaleString(lang === "en" ? "en-GB" : "tr-TR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-export const formatMb = mbFmt;
 /** A file or total size with its unit (D-181, RELEASE-CHECK R-07): below 0.1 MB in KB, so a small file never reads "0,0 MB". */
 export function formatSize(lang: Lang, bytes: number): string {
   const MiB = 1024 * 1024;

@@ -24,7 +24,9 @@ export function md(text: string, lang: Lang, vars: Record<string, string | numbe
   s = esc(s);
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, target) => {
     const { href, external } = resolveTarget(target.replace(/&amp;/g, "&"), lang);
-    return `<a href="${esc(href)}"${external ? ' rel="noopener"' : ""}>${label}</a>`;
+    // File links are never prefetched on hover (astro.config `prefetch`).
+    const attrs = external ? ' rel="noopener"' : target.startsWith("doc:") ? ' data-astro-prefetch="false"' : "";
+    return `<a href="${esc(href)}"${attrs}>${label}</a>`;
   });
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");

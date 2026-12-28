@@ -32,7 +32,7 @@ const [datePre, datePost = ""] = L.listDate.split("{date}");
       {note && <p class="results__remark">{note}</p>}
       <div class="results__meta">
         <p class="results__date">{datePre}<time datetime={data.date}>{listDate(data, lang)}</time>{datePost}</p>
-        <p><a href={resultsHref(file)} target="_blank" rel="noopener" data-results-open>{L.open}<span class="visually-hidden"> ({L.newTab})</span><Icon name="arrow-up-right" size={18} /></a></p>
+        <p><a href={resultsHref(file)} data-astro-prefetch="false" target="_blank" rel="noopener" data-results-open>{L.open}<span class="visually-hidden"> ({L.newTab})</span><Icon name="arrow-up-right" size={18} /></a></p>
       </div>
     </div>
   ) : (

@@ -51,8 +51,6 @@ const SettingsSchema = z.object({
   sonuclar: z.object({ not: z.string().default(""), not_en: z.string().default(""), ilan_gun: z.number().int().min(1).max(90) })
     .strict()
     .refine((o) => !o.not === !o.not_en, "sonuclar.not ve not_en birlikte doldurulmalı").default({ not: "", not_en: "", ilan_gun: 15 }),
-  serit_baslangic: z.string(),
-  serit_bitis: z.string(),
   takvim: z.array(TakvimSchema),
   /** Optional site-wide announcement band (UPDATE-06 Phase 2b): TR/EN message (inline Markdown) shown
    *  above the deadline strip until `bitis` ("YYYY-MM-DD HH:MM", Türkiye time). Absent or past = no band. */
@@ -79,21 +77,23 @@ export function loadSettings(path = resolve(process.cwd(), process.env.STAJ_SETT
       }
     }
   }
-  if (!parseTrDate(s.serit_baslangic) || !parseTrDate(s.serit_bitis)) {
-    throw new Error("serit_baslangic / serit_bitis okunamadı — biçim: '15 Mayıs 2026'");
-  }
   if (s.donem.teslim_kilit && !parseLock(s.donem.teslim_kilit)) {
     throw new Error("donem.teslim_kilit biçimi 'YYYY-MM-DD HH:MM' olmalı");
   }
   return s;
 }
 
+/** The calendar strip: the calendar year of donem.year_done, 1 January – 31 December (maintainer request). The winter
+ *  period starts in the December before it, so the strip shows its January part; the list below has the full dates. */
+export const stripRange = (yearDone: number) => ({
+  stripStart: { y: yearDone, m: 1, d: 1 } satisfies Ymd, stripEnd: { y: yearDone, m: 12, d: 31 } satisfies Ymd,
+});
+
 /** Everything the pages need, derived once. */
 export function deriveSite(s: Settings) {
   const lock = parseLock(s.donem.teslim_kilit);
   const graceDays = s.donem.gec_teslim_gun;
-  const stripStart = parseTrDate(s.serit_baslangic)!;
-  const stripEnd = parseTrDate(s.serit_bitis)!;
+  const { stripStart, stripEnd } = stripRange(s.donem.year_done);
   const takvim = s.takvim as TakvimRow[];
   // Throws when the calendar's deadline row and teslim_kilit disagree (as main.py did).
   const serit = { tr: seritGeometrisi(takvim, stripStart, stripEnd, false, lock), en: seritGeometrisi(takvim, stripStart, stripEnd, true, lock) };
@@ -113,13 +113,13 @@ export type Site = ReturnType<typeof deriveSite>;
 export type Term = { row: TakvimRow; start: Ymd | null; end: Ymd | null };
 
 /**
- * form_key is injected by deploy.yml (regex into settings.yml, as before).
+ * form_key is injected by checks.yml (scripts/ci_form_key.py writes it into settings.yml).
  * CI must never publish a keyless portal; a local build only warns.
  */
 export function formKey(s: Settings): string {
   const key = s.baglantilar.form_key;
   if (!key && process.env.CI) {
-    throw new Error("form anahtari tanimsiz — FORM_KEY sırrı settings.yml'e yazılmadı (deploy.yml)");
+    throw new Error("form anahtari tanimsiz — FORM_KEY sırrı settings.yml'e yazılmadı (checks.yml › scripts/ci_form_key.py)");
   }
   return key;
 }
@@ -128,7 +128,7 @@ export const settings = loadSettings();
 export const site = deriveSite(settings);
 
 /** The calendar strip's visible year: "2027", or "2026–2027" when the strip spans two years.
- *  From settings.yml › serit_baslangic / serit_bitis, never written by hand. */
+ *  From donem.year_done (stripRange). */
 export function stripYearLabel(s: Pick<Site, "stripStart" | "stripEnd"> = site): string {
   return yearRange(s.stripStart, s.stripEnd);
 }

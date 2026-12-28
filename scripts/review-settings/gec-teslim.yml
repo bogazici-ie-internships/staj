@@ -101,15 +101,12 @@ sonuclar:
 # An estimated term also takes tahmini: true (dashed block on the strip and a legend entry).
 #
 
-# --- Strip range (homepage visual timeline) ---------------------
-# The strip shows the span between these two dates and generates the month labels itself.
-# CURRENTLY: a plain calendar year (January–December 2027). The range can be
-# extended as much as desired (main.py positions partial months correctly too), but spanning two academic years
-# makes the list longer and harder to read — deliberately kept to a single year.
-# Calendar rows OUTSIDE this range NEVER appear.
-# Geometry is calculated in main.py (test: python3 main.py).
-serit_baslangic: "12 Aralık 2026"
-serit_bitis: "10 Aralık 2027"
+# --- Homepage calendar strip ------------------------------------
+# The strip shows one calendar year, 1 January – 31 December (year_done); there is nothing to set
+# (src/lib/settings.ts › stripRange). Rows OUTSIDE it never appear, and a term that runs past its end is cut there; the
+# list below the strip has the full dates. Geometry: src/lib/calendar.ts.
+# The periods in which an internship IS possible have no field: src/lib/calendar-windows.ts takes the gaps between the
+# "kapali" terms below, and donem.staj_baslangic / staj_bitis for the current campaign.
 # staj_durum (colors both the strip AND the list below):
 #   kapali  -> academic term, internship CANNOT be done (Spring, Fall)     → dark blue
 #   kosullu -> Summer School; internship can be done if you are not taking courses  → light blue (hatched)

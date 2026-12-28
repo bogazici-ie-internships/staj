@@ -97,14 +97,12 @@ sonuclar:
 # An estimated term also takes tahmini: true (dashed block on the strip and a legend entry).
 #
 
-# --- Strip range (homepage visual timeline) ---------------------
-# The strip shows the span between these two dates and generates the month labels itself. Calendar rows OUTSIDE this
-# range NEVER appear. CURRENTLY: from the first day of the winter internship to the end of Fall 2027 classes, so each
-# internship period is shown whole. Geometry: src/lib/calendar.ts.
+# --- Homepage calendar strip ------------------------------------
+# The strip shows one calendar year, 1 January – 31 December (year_done); there is nothing to set
+# (src/lib/settings.ts › stripRange). Rows OUTSIDE it never appear, and a term that runs past its end is cut there; the
+# list below the strip has the full dates. Geometry: src/lib/calendar.ts.
 # The periods in which an internship IS possible have no field: src/lib/calendar-windows.ts takes the gaps between the
 # "kapali" terms below, and donem.staj_baslangic / staj_bitis for the current campaign.
-serit_baslangic: "12 Aralık 2026"
-serit_bitis: "10 Aralık 2027"
 # staj_durum (places the row on the strip AND in the list below):
 #   kapali  -> academic term, internship CANNOT be done (Spring, Fall)     → pale, hatched
 #   kosullu -> Summer School; internship can be done if you are not taking courses  → teal, hatched

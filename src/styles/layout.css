@@ -52,15 +52,9 @@
 .rail__toc a:hover { border-left-color: var(--ink-2); text-decoration: underline; }
 .rail__toc a[aria-current] { border-left-color: var(--accent-text); color: var(--accent-text); }
 .rail__n { min-width: calc(var(--num-col) - 10px); flex: none; }
-.rail__links { display: grid; gap: 2px; }
-.rail__links a { display: inline-flex; align-items: center; min-height: 36px; font-weight: 700; }
-.rail__links a::before { content: "→"; color: var(--accent-text); margin-right: 8px; text-decoration: none; }
 .rail__help { border: 1px solid var(--rule-strong); background: var(--surface); padding: 12px 14px; }
 .rail__help a { font-weight: 700; display: inline-block; padding-block: 4px; }
 .rail__mail { overflow-wrap: anywhere; }
-.rail__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.rail__search { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-.rail__search:hover { border-color: var(--ink); }
 
 @media (max-width: 1023px) { .rail--wide-only { display: none; } }
 @media (min-width: 1024px) {

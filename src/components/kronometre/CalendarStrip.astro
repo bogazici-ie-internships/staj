@@ -160,9 +160,10 @@ const says = nowStates(open, closed, cond).map((s) => ({ from: s.from, to: s.to,
   .cal__open { z-index: 1; top: 40px; background: var(--primary); color: var(--on-primary); font-size: 13px; }
   .cal__open-dates { white-space: nowrap; }
   .cal__open-label { font-family: var(--font-display); font-stretch: 85%; font-weight: 700; font-size: 22px; }
-  .cal__open--winter { padding-inline: 10px 4px; }
-  .cal__open--winter .cal__open-label { font-size: 19px; }
-  .cal__open--winter .cal__open-dates { font-size: 12px; letter-spacing: -0.02em; }
+  /* The strip starts on 1 January, so only the winter period's January part is on it: name and dates stack. */
+  .cal__open--winter { padding-inline: 6px 2px; }
+  .cal__open--winter .cal__open-label { font-size: 14.5px; line-height: 1.1; letter-spacing: -0.01em; }
+  .cal__open--winter .cal__open-dates { font-size: 11.5px; letter-spacing: -0.03em; white-space: normal; }
   .cal__mark { position: absolute; z-index: 2; inset-block: 0; width: 3px; margin-left: -1px; background: var(--signal); }
   .cal__mark-chip { position: absolute; z-index: 3; top: 8px; margin-left: 8px; }
   /* The dashed line runs behind the open blocks and the chips, so it never crosses their text. */

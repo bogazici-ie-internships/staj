@@ -142,8 +142,8 @@ sections:
             ordered: true
             items:
               - text:
-                  tr: "**EK-1**'i indirip doldurunuz ve **işveren firmaya imzalatınız**."
-                  en: "Download and complete the **EK-1**, and have it **signed by the employer**."
+                  tr: "**EK-1**'i indirip doldurunuz ve **işveren firmaya imzalatınız**. Şirketin dolduramadığı alanlar varsa formu **doldurabildiği kadarıyla** gönderiniz."
+                  en: "Download and complete the **EK-1**, and have it **signed by the employer**. If the company cannot complete some fields, send the form **with the fields it can complete**."
                 src: surec/index.md:74 · surec/index.en.md:77
               - text:
                   tr: "Eksiksiz formu **e-posta ile staj koordinatörüne** iletiniz: **[{coordinatorName} — {coordinatorEmail}](mailto:{coordinatorEmail})**"
@@ -154,8 +154,8 @@ sections:
                   en: "The department approves the form and forwards it to **{accounting}**, and **your insurance premium procedure is started**."
                 src: surec/index.md:77 · surec/index.en.md:80
               - text:
-                  tr: "{accounting}, **sigorta başlangıç onay belgesini** size e-posta ile gönderir. Bu onay geldikten sonra **staja başlayabilirsiniz**."
-                  en: "{accounting} sends you the **insurance start confirmation** by email. **You may start the internship** once this confirmation has arrived."
+                  tr: "{accounting}, **sigorta başlangıç onay belgesini** size e-posta ile gönderir; bu belge **SGK işe giriş bildirgesidir**. Belge geldikten sonra **staja başlayabilirsiniz**; gelmezse {accounting}'ne ({accountingEmail}) yazınız."
+                  en: "{accounting} sends you the **insurance start confirmation** by email; this is the **SGK employment entry declaration (işe giriş bildirgesi)**. **You may start the internship** once it has arrived; if it does not, write to {accounting} ({accountingEmail})."
                 src: surec/index.md:79 · surec/index.en.md:82
           - kind: callout
             tone: danger
@@ -188,8 +188,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: "Teslim formunda istenecek şu bilgileri **stajınız sürerken** şirketten alınız: işletmenin vergi dairesine kayıtlı tam adı (unvanı), vergi kimlik numarası, SGK işyeri sicil numarası, IBAN ve çalışan personel sayısı."
-                  en: "**While your internship is still going on**, get from the company the details that the submission form will ask for: the company's full registered name, Tax Identification Number, SGK workplace registration number, IBAN and number of employees."
+                  tr: "Teslim formunda istenecek şu bilgileri **stajınız sürerken** şirketten alınız: işletmenin vergi dairesine kayıtlı tam adı (unvanı), vergi kimlik numarası, SGK işyeri sicil numarası (**26 hane**), IBAN ve çalışan personel sayısı. Ödeme yapılan **her ay için** alıcı adının göründüğü banka dekontunu veya bordroyu da alınız; ekran görüntüsü kabul edilmez."
+                  en: "**While your internship is still going on**, get from the company the details that the submission form will ask for: the company's full registered name, Tax Identification Number, SGK workplace registration number (**26 digits**), IBAN and number of employees. Also get a bank receipt showing the recipient's name, or a payslip, **for each month** paid; screenshots are not accepted."
                 src: new
           - kind: callout
             tone: note

@@ -97,8 +97,7 @@ For a one-line remark under the file (e.g. that late submissions follow), fill `
 This is the term rollover in **DEPLOYMENT.md §3** — do it only after the current late window has closed, and in
 the same pass as `Code.gs` (pasted into the editor, `setupTerm` run once, deployed as a new version, before the site
 is pushed) and the Grader's configuration (the Grader's README, "New term"). In `settings.yml` it means:
-the `donem:` block (the nine contract fields plus `etiket_en`), the `takvim:` rows and `serit_baslangic` /
-`serit_bitis`. Then run:
+the `donem:` block (the nine contract fields plus `etiket_en`) and the `takvim:` rows. Then run:
 
 ```bash
 python3 scripts/validate_campaign_contract.py --settings settings.yml \

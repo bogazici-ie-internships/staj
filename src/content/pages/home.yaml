@@ -22,7 +22,13 @@ board:
     date: { tr: "Tarih", en: "Date" }
     event: { tr: "Açıklama", en: "Description" }
     status: { tr: "Durum", en: "Status" }
+  # Phone board head, before the dates: "Staj dönemi: 12 Aralık 2026 – 22 Ocak 2027".
+  period: { tr: "Staj dönemi", en: "Internship period" }
   rows:
+    # The current campaign's internship period (settings.yml › donem.staj_baslangic / staj_bitis); by donem.semester.
+    period:
+      winter: { tr: "Kış Stajı Dönemi", en: "Winter Internship Period" }
+      summer: { tr: "Yaz Stajı Dönemi", en: "Summer Internship Period" }
     lateClose: { tr: "Geç teslim süresinin sonu", en: "End of late submission" }
     # Board cell; the full sentence is in details.deadline (UPDATE-03 §3).
     latePenalty: { tr: "1 iş günü/gün kesinti", en: "1 workday/day deducted" }
@@ -33,6 +39,9 @@ board:
     deadline: { tr: "{date}. Geç teslim {closes} tarihine kadar açıktır; her geç gün için 1 iş günü düşülür.", en: "{date}. Late submission stays open until {closes}; 1 workday is deducted for each late day." }
     termEnds: { tr: "{date}. Derslerin son günüdür; staj ertesi gün başlayabilir.", en: "{date}. Last day of classes; an internship may begin on the following day." }
   status:
+    notStarted: { tr: "Başlamadı", en: "Not started" }
+    running: { tr: "Sürüyor", en: "In progress" }
+    over: { tr: "Bitti", en: "Finished" }
     open: { tr: "Açık", en: "Open" }
     passed: { tr: "Sona erdi", en: "Ended" }
     late: { tr: "Geç teslim", en: "Late submission" }

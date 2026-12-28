@@ -28,8 +28,8 @@ rules:
       en: Work carried out in a university setting is not accepted as an internship.
   - no: "2.6"
     body:
-      tr: "**Yatay geçiş öğrencileri:** önceki stajlarının iş günleri serbest/genel staj olarak sayılabilir."
-      en: "**Transfer students:** workdays from previous internships may count towards the General IE Internship."
+      tr: "**Yatay geçiş öğrencileri:** önceki stajlarının iş günlerinin **üçte biri**, **en çok 10 iş günü** olmak üzere serbest/genel staj olarak sayılabilir."
+      en: "**Transfer students:** **one third** of the workdays from previous internships, **up to 10 workdays**, may count towards the General IE Internship."
   - no: "2.7"
     source: department   # not in the Handbook (UPDATE-02 A2)
     terms: [ek1]

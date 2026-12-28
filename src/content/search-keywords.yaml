@@ -2,13 +2,16 @@
 # case and Turkish diacritics ignored) gets every phrase of that group as keywords, so a search for one finds
 # the others. Phrases may be TR or EN; keep them short. Not copy: never shown on the site.
 groups:
-  - [EK-1, ek1, ek 1, sigorta girişi, sigorta, insurance registration, insurance]
+  - [EK-1, ek1, ek 1, sigorta girişi, sigorta formu, sigorta, insurance registration, insurance]
   - [Staj Sicil Formu, sicil formu, sicil, değerlendirme formu, trainee evaluation form, trainee evaluation, evaluation form]
   - [Cumartesi Yazısı, cumartesi, hafta sonu, saturday work letter, saturday, weekend]
   - [dekont, bordro, ödeme, ödeme dekontu, payment receipt, payslip, payment]
   - [geç teslim, gecikme, gecikmeli, late submission, late, delay]
   - [Staj Zorunluluk Belgesi, zorunluluk belgesi, zorunlu staj yazısı, compulsory internship letter]
   - [çizelge, timetable, günlük çizelge, daily timetable]
+  - [işe giriş bildirgesi, SGK bildirgesi, sigorta giriş belgesi, employment entry declaration]
+  - [kendi formunun veya sözleşmesinin, own form or agreement, staj sözleşmesi, sözleşme, staj kabul formu, internship agreement, acceptance form]
+  - [mezuniyet aşaması, close to graduation, mezuniyet, mezun, graduation]
   - [ÇAP, çift anadal, double major, double-major]
   - [yandal, minor]
   - [Hesap İşleri, muhasebe, accounting affairs, accounting]

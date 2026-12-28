@@ -105,12 +105,12 @@ test("split-flap: hareket açıkken bir kez oynar ve <900 ms'de oturur; azaltıl
   await page.waitForFunction(() => !document.querySelector(".flap__fx"));
   expect(Date.now() - t0).toBeLessThan(1000);
   // The real values stay in the accessibility tree the whole time.
-  await expect(page.locator(".hero__board .board__table tbody tr").first()).toContainText(/\d{2}\.\d{2} \d{2}:\d{2}/);
+  await expect(page.locator(".hero__board .board__table tbody tr.is-live")).toContainText(/\d{2}\.\d{2} \d{2}:\d{2}/);
 
   const page2 = await page.context().newPage();
   await page2.emulateMedia({ reducedMotion: "reduce" });
   await open(page2, "");
-  await page2.waitForFunction(() => !document.querySelector("astro-island[ssr]:not(.board-below astro-island)"));
+  await expect(page2.locator(".hero__board .board:not([data-phase=unknown])")).toHaveCount(1);
   await page2.waitForTimeout(300);
   await expect(page2.locator(".flap__fx")).toHaveCount(0);
 });

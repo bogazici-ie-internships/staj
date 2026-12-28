@@ -79,6 +79,11 @@ sections:
                   tr: "**Kaydınız devam ettiği** (henüz mezun olmadığınız) sürece staj yapabilirsiniz. Durumunuzdan emin değilseniz **kayıtlı olduğunuz programın akademik danışmanına** veya staj asistanlarına danışabilirsiniz."
                   en: "You may do an internship as long as **your registration continues** (that is, before you graduate). If you are unsure, you may consult **the academic advisor of your programme** or the internship assistants."
                 src: sss.md:51 · sss.en.md:56
+              - kind: p
+                text:
+                  tr: "Mezuniyetiniz için **yalnızca stajınız kaldıysa** teslim formunu kullanmayınız: staj biter bitmez belgelerinizi e-postayla [staj asistanlarına](page:iletisim) iletiniz ve durumunuzu belirtiniz. Mezuniyet işlemleri için bölüm sekreterliğine de yazınız."
+                  en: "If the internship is the **only remaining requirement** for your graduation, do not use the submission form: email your documents to the [internship assistants](page:iletisim) as soon as the internship ends and mention your situation. Also write to the department secretariat about your graduation."
+                src: new — student mail review, 2026-12-28
           - anchor: { tr: yurt-disi, en: abroad }
             q: { tr: Yurt dışında staj yapabilir miyim?, en: Can I do an internship abroad? }
             src: sss.md:55 · sss.en.md:60
@@ -106,14 +111,19 @@ sections:
                   tr: "**Evet.** **[Staj kurallarına](page:kurallar) uygun olduğu sürece** uzun süreli bir program kapsamında da zorunlu staj yapabilirsiniz."
                   en: "**Yes.** **As long as it complies with the [internship rules](page:kurallar)**, you may do the compulsory internship as part of a longer programme."
                 src: sss.md:65 · sss.en.md:70
+              - kind: p
+                text:
+                  tr: "Başka bir yerde çalışırken de staj yapabilirsiniz; staj **tam zamanlı** olmalıdır. Hâlihazırda sigortalı olmanız, Üniversitenin staj sigortası yapmasına engel değildir. Çalıştığınız yerden izin almak size aittir."
+                  en: "You can also do an internship while employed elsewhere; the internship must be **full time**. Being insured through your job does not prevent the University from insuring you for the internship. Arranging leave with your employer is up to you."
+                src: new — student mail review, 2026-12-28
           - anchor: { tr: yatay-gecis, en: transfer-students }
             q: { tr: Yatay geçişle geldim; önceki stajlarım sayılır mı?, en: I am a transfer student. Do my previous internships count? }
             src: sss.md:68 · sss.en.md:73
             blocks:
               - kind: p
                 text:
-                  tr: Önceki stajlarınızın iş günleri serbest/genel staj olarak sayılabilir.
-                  en: Workdays from your previous internships may count towards the General IE Internship.
+                  tr: "Önceki stajlarınızın iş günlerinin **üçte biri**, **en çok 10 iş günü** olmak üzere serbest/genel staj olarak sayılabilir."
+                  en: "**One third** of the workdays from your previous internships, **up to 10 workdays**, may count towards the General IE Internship."
                 src: sss.md:69 · sss.en.md:74
           - anchor: { tr: cap, en: double-major }
             q: { tr: Çift Anadal (ÇAP) öğrencisiyim; staj gün şartım farklı mı?, en: I am a double-major (ÇAP) student. Is my internship-day requirement different? }
@@ -181,8 +191,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: "**Cumartesi** günleri, şirketten **imzalı veya kaşeli bir yazı** (Cumartesi Yazısı) alıp **raporla birlikte** teslim etmeniz koşuluyla iş gününe **sayılır**. **Resmî tatil** günleri **sayılmaz**."
-                  en: "**Saturdays** **count** as workdays provided that you obtain a **signed or stamped letter** from the company (the Saturday Work Letter) and submit it **with the report**. **Public holidays** **do not count**."
+                  tr: "**Cumartesi** günleri, şirketten **imzalı veya kaşeli bir yazı** (Cumartesi Yazısı) alıp **raporla birlikte** teslim etmeniz koşuluyla iş gününe **sayılır**; yarım gün çalışılan cumartesiler sayılmaz. **Resmî tatil** günleri **sayılmaz**."
+                  en: "**Saturdays** **count** as workdays provided that you obtain a **signed or stamped letter** from the company (the Saturday Work Letter) and submit it **with the report**; Saturdays worked for half a day do not count. **Public holidays** **do not count**."
                 src: sss.md:101 · sss.en.md:108
           - anchor: { tr: izin, en: leave }
             q: { tr: Staj sırasında izin alabilir miyim?, en: Can I take leave during the internship? }
@@ -223,9 +233,18 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: "Üretim stajı, **üretim/imalat bağlamında**, EM derslerinde öğrenilen **araç ve kavramların fiilen uygulandığı** bir staj olmalıdır. **Üretimle ilgili ofis rolleri de üretim sayılır**; tedarik zinciri, üretim planlama, ERP ve kalite bunlara örnektir. Sınırda kalan durumlarda **staja başlamadan önce [staj asistanlarına](page:iletisim), ardından staj koordinatörüne danışınız.** Ayrıntılar: [Kurallar](page:kurallar) · [Konu Rehberi](page:kurallar#konu-rehberi)."
-                  en: "A Production Internship must take place **in a production or manufacturing context** and involve **the practical application of tools and concepts from IE courses**. **Office roles connected to production also count as production**; supply chain, production planning, ERP and quality are examples. In borderline cases, **consult the [internship assistants](page:iletisim) and then the internship coordinator before the internship begins.** Details: [Rules](page:kurallar) · [Topic Guide](page:kurallar#konu-rehberi)."
+                  tr: "Üretim stajı, **üretim/imalat bağlamında**, EM derslerinde öğrenilen **araç ve kavramların fiilen uygulandığı** bir staj olmalıdır. **Üretimle ilgili ofis rolleri de üretim sayılır**; tedarik zinciri, üretim planlama, ERP ve kalite bunlara örnektir. Şirketin veya departmanın adı değil, **yaptığınız işin içeriği** belirleyicidir. Sınırda kalan durumlarda **staja başlamadan önce [staj asistanlarına](page:iletisim), ardından staj koordinatörüne danışınız.** Ayrıntılar: [Kurallar](page:kurallar) · [Konu Rehberi](page:kurallar#konu-rehberi)."
+                  en: "A Production Internship must take place **in a production or manufacturing context** and involve **the practical application of tools and concepts from IE courses**. **Office roles connected to production also count as production**; supply chain, production planning, ERP and quality are examples. What counts is **the content of your work**, not the name of the company or department. In borderline cases, **consult the [internship assistants](page:iletisim) and then the internship coordinator before the internship begins.** Details: [Rules](page:kurallar) · [Topic Guide](page:kurallar#konu-rehberi)."
                 src: sss.md:122 · sss.en.md:132
+          - anchor: { tr: uretim-once, en: production-first }
+            q: { tr: "Üretim stajını serbest/genel stajdan önce yapabilir miyim?", en: "May I do the Production Internship before the General IE Internship?" }
+            src: new — maintainer decision, 2026-12-28
+            blocks:
+              - kind: p
+                text:
+                  tr: "**Evet.** Stajların sırası serbesttir; üretim stajını önce yapabilirsiniz."
+                  en: "**Yes.** You may complete them in either order; the Production Internship can come first."
+                src: new — maintainer decision, 2026-12-28
           - anchor: { tr: serbest, en: general-internship }
             q: { tr: Serbest/genel staj olarak ne kabul edilir?, en: What is accepted as a General IE Internship? }
             src: sss.md:129 · sss.en.md:140
@@ -241,8 +260,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: "Amirin endüstri mühendisi olması **tercih edilir, zorunlu değildir**; ilgili bir mühendis veya yönetici de olabilir. Üretim stajında uygunluktan emin değilseniz staj asistanlarına veya staj koordinatörüne danışabilirsiniz."
-                  en: "An industrial engineer as supervisor is **preferred but not required**; another relevant engineer or manager may also supervise you. If you are unsure whether a Production Internship is eligible, you may consult the internship assistants or the internship coordinator."
+                  tr: "Amirin endüstri mühendisi olması **tercih edilir, zorunlu değildir**; ilgili bir mühendis veya yönetici de olabilir. **Staj Sicil Formu**'nu çalışmanızı değerlendirebilecek bir yetkili imzalar; belirli bir unvan taşıması gerekmez. Üretim stajında uygunluktan emin değilseniz staj asistanlarına veya staj koordinatörüne danışabilirsiniz."
+                  en: "An industrial engineer as supervisor is **preferred but not required**; another relevant engineer or manager may also supervise you. The **Trainee Evaluation Form** is signed by someone at the company who can evaluate your work; no particular title is required. If you are unsure whether a Production Internship is eligible, you may consult the internship assistants or the internship coordinator."
                 src: sss.md:136 · sss.en.md:147
   - anchor: { tr: belgeler, en: documents }
     title: { tr: Belgeler, en: Documents }
@@ -259,6 +278,11 @@ sections:
                   tr: "**Hayır.** [Formlar ve Belgeler](page:formlar) sayfasında listelenen belgeler dışında öğrencilere ek belge verilmez. İhtiyaç duyduğunuz diğer evrakları (ör. Cumartesi Yazısı, ödeme dekontu veya bordro) **şirketinizden** alınız."
                   en: "**No.** No documents other than those listed on the [Forms and Documents](page:formlar) page are issued to students. Any other paperwork you need (e.g. the Saturday Work Letter or a payment receipt or payslip) is obtained from **your company**."
                 src: sss.md:143 · sss.en.md:154
+              - kind: p
+                text:
+                  tr: "Şirket kendi formunun veya sözleşmesinin imzalanmasını isterse belgeyi [staj koordinatörüne](page:iletisim) iletiniz."
+                  en: "If the company wants its own form or agreement signed, send it to the [internship coordinator](page:iletisim)."
+                src: new — student mail review, 2026-12-28
           - anchor: { tr: kim-doldurur, en: who-completes }
             q: { tr: "Belgeleri kim doldurur? (EK-1, Staj Sicil Formu, çizelge)", en: "Who completes each document? (EK-1, Trainee Evaluation Form, timetable)" }
             src: sss.md:147 · sss.en.md:158
@@ -308,6 +332,20 @@ sections:
                   tr: "Sigorta girişi **EK-1** ile yapılır: formu doldurup işveren firmaya imzalatır ve staj koordinatörüne e-posta ile iletirsiniz; bölüm onayından sonra {accounting} sigorta primini başlatır ve size **sigorta başlangıç onayı** gönderir. **Sigorta girişi tamamlanmadan staja başlayamazsınız.** Ayrıntılar: [Stajdan Önce](page:surec#oncesi)."
                   en: "Insurance registration is made with the **EK-1**: you complete the form, have the employer sign it and send it by email to the internship coordinator; after the department's approval, {accounting} starts the insurance premium and you receive an **insurance start confirmation**. **The internship cannot start before the insurance registration is complete.** Details: [Before the Internship](page:surec#oncesi)."
                 src: sss.md:167 · sss.en.md:181
+              - kind: p
+                text:
+                  tr: "Bu adımlar sigortanızı **Üniversite** yapıyorsa geçerlidir. Sigortanızı şirket yapıyorsa aşağıdaki soruya bakınız."
+                  en: "These steps apply if **the University** insures you. If the company insures you, see the next question."
+                src: new — student mail review, 2026-12-28
+          - anchor: { tr: sirket-sigortasi, en: company-insurance }
+            q: { tr: "Sigortamı şirket yapıyor. EK-1 gerekir mi, biten stajımı sonradan teslim edebilir miyim?", en: "The company insures me. Is the EK-1 required, and can I submit an internship I have already completed?" }
+            src: new — student mail review, 2026-12-28
+            blocks:
+              - kind: p
+                text:
+                  tr: "EK-1 **zorunlu değildir**; yine de doldurmanızı öneririz. EK-1 göndermediyseniz {accounting} ile bir işleminiz olmaz ve bölüme önceden kayıt gerekmez. Staj bitince **Staj Raporu**, **Staj Sicil Formu** ve **Öğrenci Staj Anketi**'ni süresi içinde teslim ediniz. Şirket **devlet katkısı** talep edecekse EK-1 **gereklidir**. EK-1 gönderdiyseniz staj sonunda tamamlama belgesini de {accounting}'ne iletiniz."
+                  en: "The EK-1 is **not required**, although we recommend completing it. If you did not send an EK-1, you have no procedure with {accounting} and no prior registration with the department is needed. After the internship, submit the **Internship Report**, the **Trainee Evaluation Form** and the **Student Internship Survey** by the deadline. If the company claims the **government contribution**, the EK-1 **is required**. If you did send an EK-1, also send the completion document to {accounting} at the end."
+                src: new — student mail review, 2026-12-28
           - anchor: { tr: ek1-sigorta-formu, en: ek1-insurance-form }
             q: { tr: EK-1 ile sigorta formu aynı belge mi?, en: Are the EK-1 and the insurance form the same document? }
             src: sss.md:173 · sss.en.md:188
@@ -359,8 +397,8 @@ sections:
             blocks:
               - kind: p
                 text:
-                  tr: "Rapor **İngilizce** yazılır. Ana gövdeyi oluşturan 1–8. bölümler **ekler hariç en fazla 20 sayfa** olmalıdır."
-                  en: "The report is written in **English**. Sections 1–8, which form the main report, must not exceed **20 pages excluding appendices**."
+                  tr: "Rapor **İngilizce** yazılır. Ana gövdeyi oluşturan 1–8. bölümler **ekler hariç en fazla 20 sayfa** olmalıdır. Raporun imzalanması gerekmez."
+                  en: "The report is written in **English**. Sections 1–8, which form the main report, must not exceed **20 pages excluding appendices**. The report does not need to be signed."
                 src: sss.md:200 · sss.en.md:219
           - anchor: { tr: appendices, en: appendices }
             q: { tr: Rapora Appendices ve References bölümlerini eklemem gerekiyor mu? Eklenmezlerse gün kesintisi uygulanır mı?, en: Do I need to add Appendices and References sections? Does leaving them out lead to a deduction of days? }
@@ -389,6 +427,11 @@ sections:
                   tr: "İşyeriniz tarafından doldurulan resmî staj değerlendirme formudur; boş formu [Formlar ve Belgeler](page:formlar) sayfasından indirebilirsiniz. Formda **hem imza hem kaşe** bulunması istenir; şirketiniz bunlardan yalnızca birini sağlayabiliyorsa bu da kabul edilir. Form **raporla birlikte** teslim edilir ve **zorunlu** bir belgedir; eksikse teslim tamamlanmış sayılmaz ve geç teslim cezası işlemeye devam eder. Teslimden sonra eksik veya hatalı bir belgeyi tamamlamak üzere aynı stajın formunu yeniden göndermeyiniz; belgeyi referans numaranızı belirterek e-posta ile [staj asistanlarına](page:iletisim) iletiniz. Eksik belge staj asistanlarına ulaştığında teslim tamamlanmış sayılır. Süreç: [Stajdan Sonra](page:surec#sonrasi)."
                   en: "It is the official internship evaluation completed by your workplace; the blank form can be downloaded from the [Forms and Documents](page:formlar) page. **Both a signature and a stamp** are requested on the form; if your company can provide only one of them, that is also accepted. The form is submitted **with the report** and is a **required** document; if it is missing, the submission is not complete and the late-submission penalty continues to run. To complete a missing or incorrect document after submission, do not submit the form again for the same internship; email the document to the [internship assistants](page:iletisim) and quote your reference number. The submission is complete once the missing document reaches the internship assistants. Procedure: [After the Internship](page:surec#sonrasi)."
                 src: sss.md:217 · sss.en.md:238
+              - kind: p
+                text:
+                  tr: "Formu, çalışmanızı değerlendirebilecek bir yetkili imzalar; mühendis olması veya belirli bir unvan taşıması gerekmez. Şirketin **herhangi bir kaşesi** yeterlidir."
+                  en: "The form is signed by someone at the company who can evaluate your work; no engineering degree or particular title is required. **Any company stamp** is sufficient."
+                src: new — student mail review, 2026-12-28
           - anchor: { tr: dijital-imza, en: digital-signature }
             q: { tr: Belgeler dijital olarak imzalanıp kaşelenebilir mi?, en: May documents be signed and stamped digitally? }
             src: sss.md:225 · sss.en.md:246

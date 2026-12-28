@@ -119,4 +119,3 @@ export function seritGeometrisi(takvim: TakvimRow[], bas: Ymd, bit: Ymd, ingiliz
   }
   return { aylar, bloklar, isaretler, liste, bas_yil: bas.y, bit_yil: bit.y, bas_iso: iso(bas), bit_iso: iso(bit) };
 }
-export type Serit = ReturnType<typeof seritGeometrisi>;

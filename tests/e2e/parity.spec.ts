@@ -77,6 +77,10 @@ for (const rel of ["", "en/"]) {
     await expect(page.locator("div.cal[data-nosnippet]")).toHaveCount(1);
     await expect(page.locator(".cal__list")).toHaveCount(1);
     await expect(page.locator("div.cal[data-nosnippet] .cal__list")).toHaveCount(1);
+    // Neither do the board and the deadline strip: one term's dates would stay in the result long after it.
+    for (const sel of ["div.strip[data-nosnippet] .strip__date", "div.hero__board[data-nosnippet] .board__when", "section.board-below[data-nosnippet] .board__notes"]) {
+      await expect(page.locator(sel), sel).toHaveCount(1);
+    }
   });
 }
 

@@ -20,6 +20,9 @@ export default defineConfig({
   trailingSlash: "always",
   outDir: process.env.STAJ_OUT || "dist",
   build: { format: "directory", inlineStylesheets: "always" },
+  // The next page's HTML is fetched when a link is hovered or focused (skipped in data-saver / 2G). Links to files
+  // carry data-astro-prefetch="false". No prerendering: that would run the Teslim page and call the portal.
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   i18n: {
     locales: ["tr", "en"],
     defaultLocale: "tr",

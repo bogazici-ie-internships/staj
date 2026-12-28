@@ -2,16 +2,18 @@
 // Ana sayfa — Kronometre. Order is a timeline, which
 // is why this page (only) carries the 01–04 section indices (DESIGN.md §3.4).
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import Board, { type BoardRow } from "../../islands/Board";
+import Board from "../kronometre/Board.astro";
 import CalendarStrip from "../kronometre/CalendarStrip.astro";
 import Contours from "../art/Contours.astro";
 import Icon from "../../icons/Icon.astro";
+import type { BoardRow } from "../../scripts/board";
 import "../../styles/board.css";
 import { copy, t } from "../../lib/content";
 import { md } from "../../lib/inline-md";
 import { headingYear, settings, site } from "../../lib/settings";
 import { ui } from "../../i18n/ui";
-import { longDate, longDateTime, shortDate, trClock, trYmd, ymdKey, type Lang } from "../../lib/dates";
+import { DAY_MS, longDate, longDateTime, longRange, shortDate, trClock, trMidnight, trYmd, ymdKey, type Lang } from "../../lib/dates";
+import { isoYmd } from "../../lib/calendar-today";
 import { SITE_URL, pagePath } from "../../lib/paths";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -22,15 +24,27 @@ const processId = lang === "en" ? "internship-process" : "staj-sureci";
 
 // Board rows — derived from settings.yml only (no invented dates).
 const rows: BoardRow[] = [];
+const S = H.status;
+// The internship period of this campaign: donem.staj_baslangic – staj_bitis, both days included.
+const from = isoYmd(settings.donem.staj_baslangic), to = isoYmd(settings.donem.staj_bitis);
+const season = settings.donem.semester === "Winter" ? "winter" : "summer";
+if (from && to) {
+  const start = trMidnight(from), end = trMidnight(to) + DAY_MS;
+  rows.push({ date: `${shortDate(lang, from)} – ${shortDate(lang, to)}`, event: t(H.rows.period[season], lang), states: [
+    { to: start, label: t(S.notStarted, lang) }, { from: start, to: end, label: t(S.running, lang) }, { from: end, label: t(S.over, lang) }] });
+}
 const deadlineRow = settings.takvim.find((r) => r.kategori === "teslim");
 if (site.deadlineMs != null) {
-  rows.push({ kind: "deadline", date: `${shortDate(lang, trYmd(site.deadlineMs))} ${trClock(site.deadlineMs)}`, dateTime: new Date(site.deadlineMs).toISOString(),
+  rows.push({ date: `${shortDate(lang, trYmd(site.deadlineMs))} ${trClock(site.deadlineMs)}`, dateTime: new Date(site.deadlineMs).toISOString(),
     event: (lang === "en" ? deadlineRow?.baslik_en : deadlineRow?.baslik) || t(home.board.cta, lang),
+    states: [{ to: site.deadlineMs + 1, label: t(S.open, lang), live: true }, { from: site.deadlineMs + 1, label: t(S.passed, lang) }],
     detail: t(H.details.deadline, lang).replace("{date}", longDateTime(lang, site.deadlineMs)).replace("{grace}", String(site.graceDays))
       .replace("{closes}", site.closesMs != null ? longDateTime(lang, site.closesMs) : "") });
   if (site.graceDays > 0 && site.closesMs != null) {
-    rows.push({ kind: "lateClose", date: `${shortDate(lang, trYmd(site.closesMs))} ${trClock(site.closesMs)}`, dateTime: new Date(site.closesMs).toISOString(),
-      event: t(H.rows.lateClose, lang), info: t(H.rows.latePenalty, lang) });   // its note is part of the deadline's (D-184)
+    rows.push({ date: `${shortDate(lang, trYmd(site.closesMs))} ${trClock(site.closesMs)}`, dateTime: new Date(site.closesMs).toISOString(),
+      event: t(H.rows.lateClose, lang), info: t(H.rows.latePenalty, lang),
+      states: [{ to: site.deadlineMs + 1, label: t(H.rows.latePenalty, lang) }, { from: site.deadlineMs + 1, to: site.closesMs + 1, label: t(S.late, lang), live: true },
+        { from: site.closesMs + 1, label: t(S.closed, lang) }] });   // its note is part of the deadline's (D-184)
   }
 }
 // The teaching term that is running when the deadline falls ("Güz · dersler biter").
@@ -38,18 +52,20 @@ const ref = site.lock?.date;
 const running = ref && site.terms.find((x) => x.row.staj_durum === "kapali" && x.start && x.end && ymdKey(x.start) <= ymdKey(ref) && ymdKey(ref) <= ymdKey(x.end));
 if (running?.end) {
   const name = (lang === "en" ? running.row.baslik_en : running.row.baslik) || running.row.baslik;
-  rows.push({ kind: "info", date: shortDate(lang, running.end), event: t(H.rows.termEnds, lang).replace("{term}", name), info: t(H.rows.termEndsStatus, lang),
+  rows.push({ date: shortDate(lang, running.end), event: t(H.rows.termEnds, lang).replace("{term}", name), info: t(H.rows.termEndsStatus, lang),
     detail: t(H.details.termEnds, lang).replace("{date}", longDate(lang, running.end)) });
 }
 
-// The deadline in words for the phone board head (the digits are visual only).
-const deadlineLine = site.deadlineMs == null ? undefined : `${ui[lang].strip.deadline}: ${longDateTime(lang, site.deadlineMs)}`;
+// The two dates in words for the phone board head (the digits are visual only; the rows are below the hero there).
+const boardLines = [
+  ...(site.deadlineMs == null ? [] : [`${ui[lang].strip.deadline}: ${longDateTime(lang, site.deadlineMs)}`]),
+  ...(from && to ? [`${t(H.period, lang)}: ${longRange(lang, from, to)}`] : []),
+];
 const boardText = {
   caption: t(H.caption, lang), captionLate: t(H.captionLate, lang), closed: t(H.closed, lang), unlocked: t(H.unlocked, lang),
   zone: t(H.zone, lang), label: t(H.label, lang),
   units: { d: t(H.units.d, lang), h: t(H.units.h, lang), m: t(H.units.m, lang) },
   cols: { date: t(H.cols.date, lang), event: t(H.cols.event, lang), status: t(H.cols.status, lang) },
-  status: { open: t(H.status.open, lang), passed: t(H.status.passed, lang), late: t(H.status.late, lang), closed: t(H.status.closed, lang) },
 };
 // "Add to Google Calendar": a prefilled entry at the deadline itself; the student saves it in their own calendar.
 const gcal = site.deadlineMs == null ? null : (() => {
@@ -73,8 +89,9 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
           </div>
         </div>
       </div>
-      <div class="hero__board">
-        <Board client:paint deadlineMs={site.deadlineMs} graceDays={site.graceDays} rows={rows} text={boardText} deadlineLine={deadlineLine} notes={false} />
+      {/* data-nosnippet here and below: search results show the page's description, never one term's dates. */}
+      <div class="hero__board" data-nosnippet>
+        <Board deadlineMs={site.deadlineMs} graceDays={site.graceDays} rows={rows} text={boardText} lines={boardLines} notes={false} />
         <a class="btn btn--primary hero__cta" href={pagePath(lang, "teslim")} data-astro-reload>{t(H.cta, lang)}<Icon name="arrow-right" size={20} /></a>
         {gcal && <a class="hero__gcal" href={gcal} target="_blank" rel="noopener"><Icon name="calendar-days" size={20} />{t(H.addToCalendar, lang)}<span class="visually-hidden"> ({t(H.newTab, lang)})</span></a>}
         {/* REVIEW-06 Note 3 (D-167): the row details follow the button (still shown, no disclosure), so the button is on
@@ -86,10 +103,9 @@ const [l1, l2] = t(home.hero.title, lang).split("|");
     </div>
   </section>
   {/* REVIEW-01 answer 4 (D-121): on phones the board's dated rows and their details sit right below the hero,
-      so the first screen keeps only the deadline, the countdown and "Belgeleri gönder". Phones only (CSS);
-      it hydrates when visible, so desktop never loads it. */}
-  <section class="board-below wrap" aria-label={t(H.label, lang)}>
-    <Board client:visible part="rows" deadlineMs={site.deadlineMs} graceDays={site.graceDays} rows={rows} text={boardText} />
+      so the first screen keeps only the dates in words, the countdown and "Belgeleri gönder". Phones only (CSS). */}
+  <section class="board-below wrap" data-nosnippet aria-label={t(H.label, lang)}>
+    <Board part="rows" deadlineMs={site.deadlineMs} graceDays={site.graceDays} rows={rows} text={boardText} />
   </section>
 
   <section class="sec" id={lang === "en" ? "important-dates" : "onemli-tarihler"} aria-labelledby="takvim">{/* live anchor (REVIEW-05 B-14) */}

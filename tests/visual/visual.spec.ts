@@ -20,7 +20,7 @@ for (const [name, rel] of PAGES) for (const lang of ["tr", "en"] as const) for (
       await open(page, (lang === "en" ? "en/" : "") + rel, { at: AT });
       await page.evaluate(() => document.fonts.ready);
       // Islands hydrate on idle; wait for them and for the one-time split-flap to settle.
-      await page.waitForFunction(() => !document.querySelector("astro-island[ssr]:not(.board-below astro-island)") && !document.querySelector(".flap__fx"), null, { timeout: 5000 });
+      await page.waitForFunction(() => !document.querySelector("astro-island[ssr], .board[data-phase=unknown]") && !document.querySelector(".flap__fx"), null, { timeout: 5000 });
       await page.waitForTimeout(300);
       await expect(page).toHaveScreenshot(`${name}-${lang}-${scheme}-${w}-${motion}.png`, { fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.01 });
     });
